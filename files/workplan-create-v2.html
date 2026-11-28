@@ -301,7 +301,7 @@
     if (!p.cancelled) {
       if (p.kind === 'create') {
         if (p.blocked) { if (p.cross) applyPreview(); }
-        else if (!p.dragging) { if (mode === 'old' || p.onCircle || !p.hasCircle) openMenu(p.lane0, p.day0); }
+        else if (!p.dragging) { openMenu(p.lane0, p.day0); }
         else createTask(p.lane0, p.s, p.e);
       } else applyPreview();
     }

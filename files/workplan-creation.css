@@ -6,11 +6,179 @@
 
 .create-anatomy h4,
 .creation-demo h4,
+.creation-gesture-note h4,
 .readability-outcome h3 {
   color: var(--text-primary);
   font: 500 clamp(22px, 2vw, 29px)/1.2 var(--font-editorial);
   letter-spacing: -.02em;
   margin: 0 0 10px;
+}
+
+.creation-gesture-note p {
+  color: var(--text-reading);
+  font: 400 15px/1.7 var(--font-system);
+}
+
+.gesture-diagram {
+  min-width: 0;
+  margin: 0;
+  padding: 28px 12px 22px;
+  background: #f3f6f7;
+  border-radius: 6px;
+  text-align: center;
+  font: 400 14px/1.45 var(--font-system);
+}
+
+.gesture-control {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 48px;
+  height: 58px;
+  margin: 0 auto;
+  border: 2px solid #aab5bb;
+  border-radius: 7px;
+  background: white;
+  color: #586a73;
+}
+
+.gesture-revised .gesture-control {
+  width: 92px;
+  height: 72px;
+  border: 2px dashed #3898ba;
+  background-color: #cce8f399;
+  background-image: linear-gradient(to right,
+    #88c6dc 0 6px, transparent 6px calc(100% - 6px), #88c6dc calc(100% - 6px) 100%);
+  color: #13799f;
+}
+
+.gesture-plus {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(currentColor, currentColor) center / 15px 2px no-repeat,
+              linear-gradient(currentColor, currentColor) center / 2px 15px no-repeat;
+}
+.gesture-revised .gesture-plus { border: 2px solid; border-radius: 50%; }
+
+.gesture-diagram figcaption { margin: 0; font: inherit; }
+.gesture-surface { display: block; margin-top: 9px; color: var(--text-reading); }
+.gesture-outcomes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  position: relative;
+  max-width: 24rem;
+  margin: 0 auto;
+  padding-top: 26px;
+}
+.gesture-outcomes::before,
+.gesture-outcomes::after {
+  content: "";
+  position: absolute;
+  border-color: #8caaaf;
+  border-style: solid;
+}
+.gesture-outcomes::before {
+  top: 5px;
+  left: 50%;
+  height: 9px;
+  border-width: 0 0 0 1px;
+}
+.gesture-outcomes::after {
+  top: 14px;
+  left: 25%;
+  right: 25%;
+  height: 8px;
+  border-width: 1px 1px 0;
+  border-radius: 3px 3px 0 0;
+}
+.gesture-outcomes dt { color: var(--text-primary); font-weight: 650; }
+.gesture-outcomes dd { margin: 2px 4px 0; color: var(--text-reading); }
+
+/* Both gestures start with the primary mouse button pressed. */
+.gesture-motion {
+  position: relative;
+  display: block;
+  width: 84px;
+  max-width: 100%;
+  height: 40px;
+  margin: 6px auto;
+  color: #126887;
+}
+.gesture-mouse {
+  position: absolute;
+  top: 4px;
+  left: calc(50% - 10px);
+  width: 21px;
+  height: 32px;
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  border-radius: 11px;
+  background: white;
+  overflow: hidden;
+}
+.gesture-mouse::before {
+  content: "";
+  position: absolute;
+  inset: 0 50% 57% 0;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  background: currentColor;
+}
+.gesture-motion-drag::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  margin-left: 10px;
+  right: 14px;
+  border-top: 2px dashed currentColor;
+}
+.gesture-motion-drag::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 3px);
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.gesture-motion-drag .gesture-mouse { left: 0; z-index: 1; }
+
+@keyframes gesture-click {
+  0%, 20%, 45%, 100% { background: white; }
+  25%, 40% { background: currentColor; }
+}
+@keyframes gesture-slide {
+  0%, 20%, 94%, 100% { left: 0; }
+  62%, 93% { left: calc(100% - 24px); }
+}
+@keyframes gesture-drag-button {
+  0%, 10%, 66%, 100% { background-color: white; }
+  15%, 65% { background-color: currentColor; }
+}
+@keyframes gesture-drag-reset {
+  0%, 78%, 100% { opacity: 1; }
+  92%, 95% { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.motion-paused) .gesture-motion-click .gesture-mouse::before {
+    animation: gesture-click 3s infinite;
+  }
+  body:not(.motion-paused) .gesture-motion-drag {
+    --drag-cycle: 3.6s ease-in-out infinite;
+    animation: gesture-drag-reset var(--drag-cycle);
+  }
+  body:not(.motion-paused) .gesture-motion-drag .gesture-mouse,
+  body:not(.motion-paused) .gesture-motion-drag::before {
+    animation: gesture-slide var(--drag-cycle);
+  }
+  body:not(.motion-paused) .gesture-motion-drag .gesture-mouse::before {
+    animation: gesture-drag-button var(--drag-cycle);
+  }
 }
 
 .creation-findings dd {

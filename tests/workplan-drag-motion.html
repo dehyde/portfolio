@@ -1,0 +1,60 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Workplan drag motion test</title>
+<link rel="stylesheet" href="../files/workplan-creation.css">
+<style>
+  .gesture-motion-drag, .gesture-motion-drag::before,
+  .gesture-motion-drag .gesture-mouse, .gesture-motion-drag .gesture-mouse::before {
+    animation-play-state: paused !important;
+    animation-delay: var(--sample-time) !important;
+  }
+</style>
+<span class="gesture-motion gesture-motion-drag"><span class="gesture-mouse"></span></span>
+<pre id="result">Running</pre>
+<script>
+  const drag = document.querySelector('.gesture-motion-drag');
+  const mouse = drag.firstElementChild;
+  function sample(progress) {
+    const duration = parseFloat(getComputedStyle(drag).animationDuration);
+    drag.style.setProperty('--sample-time', -duration * progress + 's');
+    const shaft = getComputedStyle(drag, '::before');
+    const start = parseFloat(shaft.left) + parseFloat(shaft.marginLeft);
+    const button = getComputedStyle(mouse, '::before');
+    return {
+      start,
+      end: start + parseFloat(shaft.width),
+      mouse: mouse.getBoundingClientRect().left,
+      pressed: button.backgroundColor === button.color,
+      opacity: Number(getComputedStyle(drag).opacity)
+    };
+  }
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+  try {
+    const [press, mid, arrival, release, fade, reset] = [.18, .41, .62, .72, .85, .94].map(sample);
+    check(press.start < mid.start && mid.start < arrival.start, 'Shaft should shorten during travel');
+    for (const frame of [mid, arrival]) {
+      check(Math.abs(frame.end - press.end) < .1, 'Arrow endpoint moved');
+      check(Math.abs((frame.start - press.start) - (frame.mouse - press.mouse)) < .1, 'Mouse and shaft diverged');
+    }
+    check([press, mid, arrival].every(frame => frame.pressed && frame.opacity === 1), 'Drag must stay pressed and visible');
+    check(!release.pressed && release.opacity === 1 && release.mouse === arrival.mouse, 'Release must be visible at the endpoint');
+    check(fade.opacity > 0 && fade.opacity < 1 && fade.mouse === arrival.mouse, 'Fade must happen at rest');
+    check(reset.opacity === 0 && reset.mouse === press.mouse, 'Reset must happen while invisible');
+    sample(.62);
+    const hitArea = drag.getBoundingClientRect();
+    const tip = getComputedStyle(drag, '::after');
+    const headWidth = parseFloat(tip.width) + parseFloat(tip.borderRightWidth);
+    const centerX = hitArea.right - parseFloat(tip.right) - headWidth / 2;
+    const centerY = hitArea.top + parseFloat(tip.top) + headWidth / 2;
+    const radius = headWidth / Math.sqrt(2);
+    for (const [dx, dy] of [[-radius, 0], [radius, 0], [0, -radius], [0, radius]]) {
+      check(document.elementFromPoint(centerX + dx, centerY + dy) === mouse, 'Mouse must cover the entire arrowhead on arrival');
+    }
+    document.querySelector('#result').textContent = 'PASS';
+  } catch (error) {
+    document.querySelector('#result').textContent = 'FAIL: ' + error.message;
+    throw error;
+  }
+</script>
