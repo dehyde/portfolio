@@ -33,8 +33,9 @@
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 48px;
-  height: 58px;
+  /* Both control illustrations use 1.5 times the demo dimensions. */
+  width: 45px;
+  height: 45px;
   margin: 0 auto;
   border: 2px solid #aab5bb;
   border-radius: 7px;
@@ -43,7 +44,7 @@
 }
 
 .gesture-revised .gesture-control {
-  width: 92px;
+  width: 94.5px;
   height: 72px;
   border: 2px dashed #3898ba;
   background-color: #cce8f399;
@@ -94,7 +95,7 @@
   border-radius: 3px 3px 0 0;
 }
 .gesture-outcomes dt { color: var(--text-primary); font-weight: 650; }
-.gesture-outcomes dd { margin: 2px 4px 0; color: var(--text-reading); }
+.gesture-outcomes dd { margin: 8px 4px 0; color: var(--text-reading); }
 
 /* Both gestures start with the primary mouse button pressed. */
 .gesture-motion {
