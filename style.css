@@ -390,3 +390,19 @@
 }
 
 .parakit h3:after{content:"  🔒";font:16px var(--sans)}
+
+/* Homepage introduction */
+.intro.intro-text {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "headline" "identity" "background";
+  row-gap: 12px;
+  padding-block: clamp(40px, 5vw, 68px);
+}
+.intro-text .intro-identity {
+  margin-top: clamp(12px, 1.8vw, 26px);
+  text-wrap: pretty;
+}
+.intro-text .intro-background {
+  max-width: 72ch;
+  text-wrap: pretty;
+}

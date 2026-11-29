@@ -51,7 +51,7 @@ class HeroMotionTest(unittest.TestCase):
     def setUpClass(cls):
         cls.hero = IntroAssets()
         cls.hero.feed((ROOT / 'index.html').read_text())
-        cls.animation = ET.parse(ROOT / urlsplit(cls.hero.animation).path).getroot()
+        cls.animation = ET.parse(ROOT / 'assets' / 'hero-motion.svg').getroot()
         cls.scenes = cls.animation.findall('{*}g')
 
     def stroke_timing(self, path):
@@ -123,8 +123,9 @@ class HeroMotionTest(unittest.TestCase):
         self.assertTrue(paths)
         self.assertEqual(list(artwork(poster)), paths)
 
-    def test_homepage_has_a_static_workflow_fallback(self):
-        self.assert_workflow_poster(ROOT, self.hero, self.animation)
+    def test_homepage_intro_is_text_only(self):
+        self.assertIsNone(self.hero.poster)
+        self.assertIsNone(self.hero.animation)
 
     def test_five_scenes_start_ten_seconds_apart_in_a_fifty_second_loop(self):
         names = ['branching-flow', 'linked-screens', 'mouse-reorder', 'shared-fields', 'metric-study']
