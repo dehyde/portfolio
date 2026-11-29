@@ -214,7 +214,7 @@
       cur = p.dragging ? 'ew-resize' : p.hoverCursor;
     } else if (p && p.kind === 'select') {
       if (p.hoverAtPress && canCreateAtPress(p)) { show = true; lane = p.hoverAtPress.lane; s = e = endDay = p.hoverAtPress.day; state = 'idle'; }
-    } else if (S.menu) {
+    } else if (S.menu && !S.menu.taskId) {
       show = true; lane = S.menu.lane; s = e = endDay = S.menu.day; state = 'menu';
     } else if (S.hover && canCreate()) {
       show = true; lane = S.hover.lane; s = e = endDay = S.hover.day; over = S.hover.over; onCircle = S.hover.onCircle; state = over ? 'hover' : 'idle';
@@ -313,6 +313,18 @@
     const day = Math.floor(gx / W); if (!days[day].work) return; closeMenu();
     createTask(Math.floor(gy / LANE_H), day, day);
   });
+  grid.addEventListener('contextmenu', (ev) => {
+    const taskElement = ev.target.closest('.task');
+    if (!taskElement) return;
+    ev.preventDefault();
+    const id = +taskElement.dataset.id;
+    if (S.editing && document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+    const task = tasks.find((item) => item.id === id);
+    if (task) openTaskMenu(task, ev.clientX, ev.clientY);
+  });
+  document.addEventListener('mousedown', (ev) => {
+    if (S.menu && !ev.target.closest('.menu')) { closeMenu(); render(); }
+  });
   // edge auto-scroll while dragging
   document.addEventListener('mousedown', () => { clearInterval(S.scrollTimer); S.scrollTimer = setInterval(() => {
     const p = S.press; if (!p || !p.moved || !S.lastClient) return;
@@ -327,7 +339,7 @@
       if (S.press) { S.press.cancelled = true; S.preview = new Set(); paintSel(); render(); }
       else if ($('modalBg').style.display === 'flex') closeModal();
       else if (S.menu) { closeMenu(); render(); }
-    } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && !S.editing) { tasks = tasks.filter((t) => !t.sel); renderTasks(); render(); }
+    } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && !S.editing) { tasks = tasks.filter((t) => !t.sel); closeMenu(); renderTasks(); render(); }
   });
 
   /* ---------- create, menu, modal ---------- */
@@ -337,6 +349,38 @@
   }
   function removeMenu() { lanesEl.querySelectorAll('.menu').forEach((m) => m.remove()); }
   function closeMenu() { S.menu = null; removeMenu(); }
+  function openTaskMenu(task, clientX, clientY) {
+    closeMenu();
+    S.press = null;
+    clearInterval(S.scrollTimer);
+    S.preview = new Set();
+    S.hover = null;
+    tasks.forEach((item) => { item.sel = item.id === task.id; });
+    S.menu = { taskId: task.id };
+    paintSel();
+    const menu = document.createElement('div');
+    menu.className = 'menu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', 'Task actions');
+    menu.style.position = 'fixed';
+    const button = document.createElement('button');
+    button.textContent = 'Delete task';
+    button.setAttribute('role', 'menuitem');
+    button.addEventListener('mousedown', (ev) => ev.stopPropagation());
+    button.addEventListener('click', () => {
+      tasks = tasks.filter((item) => item.id !== task.id);
+      closeMenu();
+      renderTasks();
+      render();
+    });
+    menu.appendChild(button);
+    lanesEl.appendChild(menu);
+    const bounds = menu.getBoundingClientRect();
+    menu.style.left = clamp(clientX, 6, Math.max(6, window.innerWidth - bounds.width - 6)) + 'px';
+    menu.style.top = clamp(clientY, 6, Math.max(6, window.innerHeight - bounds.height - 6)) + 'px';
+    render();
+    button.focus();
+  }
   const CLIP = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="10" height="11.5" rx="1.5"/><path d="M6 3V2.2c0-.4.3-.7.7-.7h2.6c.4 0 .7.3.7.7V3"/><rect x="5.6" y="1.6" width="4.8" height="2.6" rx=".8" fill="#fff"/><path d="M5.8 7.5h4.4M5.8 10h4.4M5.8 12.3h2.6"/></svg>';
   function openMenu(lane, day) {
     S.menu = { lane, day }; removeMenu();
@@ -363,7 +407,7 @@
     new: 'New: a see-through ghost task follows the pointer; grey, then blue on it. A circled plus sits in the middle when the ghost is 32 px or wider (hand over the circle, resize arrows over the rest). Press anywhere on the ghost and drag to size. With no plus, the whole ghost is the click target.'
   };
   function setMode(m) { mode = m; $('note').textContent = NOTES[m]; S.hover = null; S.press = null; closeMenu(); render(); }
-  $('reset').onclick = () => { resetTasks(); renderTasks(); render(); };
+  $('reset').onclick = () => { closeMenu(); resetTasks(); renderTasks(); render(); };
 
   buildLabels(); resetTasks(); baseline = JSON.stringify(tasks.map(({ lane, s, e, name, ms }) => ({ lane, s, e, name, ms: !!ms }))); build(); setMode('new');
 })();

@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Workplan task deletion checks</title>
+<pre id="result">Running</pre>
+<script>
+function check(condition, message) {
+  if (!condition) throw new Error(message);
+}
+async function verify(version) {
+  const frame = document.createElement('iframe');
+  frame.width = 900;
+  frame.height = 340;
+  frame.src = '../files/workplan-create-' + version + '.html';
+  const loaded = new Promise(resolve => { frame.onload = resolve; });
+  document.body.appendChild(frame);
+  await loaded;
+  const doc = frame.contentDocument;
+  const win = frame.contentWindow;
+  const grid = doc.querySelector('#grid');
+  const lanes = doc.querySelector('#lanes').getBoundingClientRect();
+  const initial = doc.querySelectorAll('.task').length;
+  grid.dispatchEvent(new win.MouseEvent('dblclick', { bubbles: true, clientX: lanes.left + 39, clientY: lanes.top + 30 }));
+  await new Promise(resolve => setTimeout(resolve, 20));
+  const input = doc.querySelector('.task input');
+  check(input, version + ' should create an editable task');
+  const taskId = input.closest('.task').dataset.id;
+  input.value = 'Created task';
+  function task() { return doc.querySelector('.task[data-id="' + taskId + '"]'); }
+  function open() {
+    task().dispatchEvent(new win.MouseEvent('contextmenu', {
+      bubbles: true, cancelable: true, clientX: 895, clientY: 335
+    }));
+  }
+  open();
+  check(!doc.querySelector('.task input'), 'Opening actions should finish naming');
+  check(task().textContent === 'Created task', 'Name should be preserved');
+  check(doc.querySelectorAll('.task').length === initial + 1, 'Right-click should preserve tasks');
+  const menu = doc.querySelector('[role="menu"]');
+  check(menu && menu.textContent === 'Delete task', 'Task actions should offer deletion');
+  const bounds = menu.getBoundingClientRect();
+  check(bounds.right <= win.innerWidth && bounds.bottom <= win.innerHeight, 'Menu should fit the preview');
+  check(doc.querySelector('#ghost').style.display === 'none', 'Task actions should hide the creation ghost');
+  doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  check(!doc.querySelector('.menu') && task(), 'Escape should dismiss without deleting');
+  open();
+  doc.body.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true }));
+  check(!doc.querySelector('.menu') && task(), 'Outside click should dismiss without deleting');
+  open();
+  doc.querySelector('[role="menuitem"]').click();
+  check(!task() && !doc.querySelector('.menu'), 'Delete should remove the task and menu');
+  check(doc.querySelectorAll('.task').length === initial, 'Other tasks should remain');
+  check(doc.querySelector('#reset').hidden, 'Deleting the added task should restore the baseline');
+  frame.remove();
+}
+(async () => {
+  try {
+    await verify('v1');
+    await verify('v2');
+    document.querySelector('#result').textContent = 'PASS';
+  } catch (error) {
+    document.querySelector('#result').textContent = 'FAIL: ' + error.message;
+  }
+})();
+</script>
