@@ -66,7 +66,9 @@ class CreationStoryTests(unittest.TestCase):
             image = f'../assets/workplan-creation/alternative-{letter}.webp'
             self.assertIn(image, row)
             self.assertTrue((ROOT / 'cases' / image).is_file())
-            self.assertRegex(row, r'<p>[^<]+</p>')
+            labels = re.findall(r'<dt>([^<]+)</dt><dd>[^<]+</dd>', row)
+            decision = 'Selected because' if letter == 'i' else 'Not selected because'
+            self.assertEqual(labels, ['Strength', decision])
             self.assertEqual('>Selected</span>' in row, letter == 'i')
 
     def test_first_example_includes_milestones(self):

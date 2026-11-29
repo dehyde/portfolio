@@ -486,7 +486,10 @@
           <figcaption><span>Idle</span><span>Handle hover</span></figcaption>
         </figure>
         <div><h3>A · Two grips and a center</h3>
-          <p>Highlighting one narrow grip at a time made it look as though you had to aim precisely. The whole control already accepted a drag, so this feedback made an easy gesture look demanding.</p></div>
+          <dl>
+            <div><dt>Strength</dt><dd>The plus invited a click, and each grip lit up under the pointer to show where a drag could start.</dd></div>
+            <div class="alternative-decision"><dt>Not selected because</dt><dd>Highlighting one narrow grip at a time implied that dragging required a precise hit. The whole control already accepted a drag.</dd></div>
+          </dl></div>
       </li>
       <li>
         <figure aria-label="Gray static bar, two lines shown idle and on hover">
@@ -494,7 +497,10 @@
           <figcaption><span>Idle</span><span>Hover</span></figcaption>
         </figure>
         <div><h3>B · Gray static bar, two lines</h3>
-          <p>The two lines stayed compact, but they looked like markings on a bar. They lacked the grippable edges planners already knew from resizing tasks.</p></div>
+          <dl>
+            <div><dt>Strength</dt><dd>Two slim lines marked the ends of the bar without crowding a narrow day column.</dd></div>
+            <div class="alternative-decision"><dt>Not selected because</dt><dd>The lines looked like markings on the bar. They lacked the solid edges planners already recognized as task handles.</dd></div>
+          </dl></div>
       </li>
       <li>
         <figure aria-label="Dashed ghost task shown idle and on hover">
@@ -502,7 +508,10 @@
           <figcaption><span>Idle</span><span>Hover</span></figcaption>
         </figure>
         <div><h3>C · Dashed ghost task</h3>
-          <p>The dashed outline usefully suggested a task you could create. The hover arrows showed which way to drag, but they introduced a new symbol where planners already recognized a task’s handle.</p></div>
+          <dl>
+            <div><dt>Strength</dt><dd>The dashed outline suggested a task you could create. On hover, arrows showed that you could drag in either direction.</dd></div>
+            <div class="alternative-decision"><dt>Not selected because</dt><dd>The arrows introduced a new cue for a gesture planners already knew from resizing tasks by their handles.</dd></div>
+          </dl></div>
       </li>
       <li>
         <figure aria-label="Single surface with grip dots shown idle and on hover">
@@ -510,7 +519,10 @@
           <figcaption><span>Idle</span><span>Hover</span></figcaption>
         </figure>
         <div><h3>D · Single surface with grip dots</h3>
-          <p>The tooltip explained both gestures. The dotted grips took up valuable space in narrow day columns and felt less like the solid edges of an existing task.</p></div>
+          <dl>
+            <div><dt>Strength</dt><dd>A short tooltip explained both gestures, and dots at either end suggested where to grip.</dd></div>
+            <div class="alternative-decision"><dt>Not selected because</dt><dd>The dot clusters occupied too much of a narrow day column and looked less like grips than the solid edges on existing tasks.</dd></div>
+          </dl></div>
       </li>
       <li>
         <figure aria-label="Plus chip on a drag surface shown idle and on hover">
@@ -518,7 +530,10 @@
           <figcaption><span>Idle</span><span>Hover</span></figcaption>
         </figure>
         <div><h3>E · Plus chip on a drag surface</h3>
-          <p>The plus gave people a clear place to click. Without handles, there was little on the bar itself to suggest dragging left or right.</p></div>
+          <dl>
+            <div><dt>Strength</dt><dd>The raised plus gave planners an obvious place to click for single-day actions.</dd></div>
+            <div class="alternative-decision"><dt>Not selected because</dt><dd>The bar had no visible handles. Someone looking at the plus could still miss the option to drag out a longer task.</dd></div>
+          </dl></div>
       </li>
       <li>
         <figure aria-label="Corner brackets shown idle and on hover">
@@ -526,7 +541,10 @@
           <figcaption><span>Idle</span><span>Hover</span></figcaption>
         </figure>
         <div><h3>F · Corner brackets</h3>
-          <p>The brackets moved outward to suggest expansion. In a dense plan, they used space at both ends while giving people a new symbol to interpret for a familiar resize gesture.</p></div>
+          <dl>
+            <div><dt>Strength</dt><dd>The brackets moved apart on hover, showing how a drag could extend the task.</dd></div>
+            <div class="alternative-decision"><dt>Not selected because</dt><dd>The brackets took up space at both ends of a narrow day column and looked different from the handles used elsewhere in the plan.</dd></div>
+          </dl></div>
       </li>
       <li>
         <figure aria-label="Progressive reveal shown idle and on hover">
@@ -534,7 +552,10 @@
           <figcaption><span>Idle</span><span>Hover</span></figcaption>
         </figure>
         <div><h3>G · Progressive reveal</h3>
-          <p>The chevrons hinted at dragging, and the duration badge helped once a drag was underway. Before that first gesture, the faint outline gave little indication that a click would open the menu.</p></div>
+          <dl>
+            <div><dt>Strength</dt><dd>Chevrons suggested dragging on hover. During the drag, a badge showed how many days the task would span.</dd></div>
+            <div class="alternative-decision"><dt>Not selected because</dt><dd>The clearest feedback came after someone started dragging. The faint idle state did little to invite a click for a single-day action.</dd></div>
+          </dl></div>
       </li>
       <li>
         <figure aria-label="Ghost task, drag anywhere shown idle and on hover">
@@ -542,7 +563,10 @@
           <figcaption><span>Idle</span><span>Hover</span></figcaption>
         </figure>
         <div><h3>H · Ghost task, drag anywhere</h3>
-          <p>The translucent task and familiar edge handles made dragging legible. The empty center left the single-day action easy to miss.</p></div>
+          <dl>
+            <div><dt>Strength</dt><dd>The translucent shape previewed a task, and familiar edge handles suggested dragging to set its duration.</dd></div>
+            <div class="alternative-decision"><dt>Not selected because</dt><dd>The empty center gave no clear cue that clicking would open the menu for a one-day task or milestone.</dd></div>
+          </dl></div>
       </li>
       <li>
         <figure aria-label="Ghost task with circled plus shown idle and on hover">
@@ -550,7 +574,10 @@
           <figcaption><span>Idle</span><span>Hover</span></figcaption>
         </figure>
         <div><h3>I · Ghost task with circled plus <span class="alternative-choice">Selected</span></h3>
-          <p>The circled plus gives people a place to click. The handles match those on existing tasks and suggest dragging to set a duration. Both gestures work across the entire ghost, so either can start wherever the pointer lands.</p></div>
+          <dl>
+            <div><dt>Strength</dt><dd>The circled plus invited a click, and the edges echoed the resize handles on existing tasks.</dd></div>
+            <div class="alternative-decision is-selected"><dt>Selected because</dt><dd>Each gesture had a recognizable place to start, and the whole ghost accepted either one. Planners could click an edge or drag from the plus without having to aim precisely.</dd></div>
+          </dl></div>
       </li>
     </ol>
   </div>

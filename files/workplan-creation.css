@@ -469,6 +469,20 @@ html:has(#creation-alternatives[open]) { overflow: hidden; }
   border-top: 1px solid var(--hairline);
 }
 .alternatives-body h3 { font: 600 17px/1.35 var(--font-system); margin: 0; }
+.alternatives-body dl { display: grid; gap: 12px; margin: 12px 0 0; }
+.alternatives-body dt { color: var(--text-support); font: 600 13px/1.4 var(--font-system); }
+.alternatives-body dd {
+  margin: 3px 0 0;
+  color: var(--text-reading);
+  font: 400 15px/1.5 var(--font-system);
+}
+.alternative-decision {
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--text-negative);
+}
+.alternative-decision dt { color: var(--text-negative); font-size: 14px; font-weight: 700; }
+.alternative-decision.is-selected { border-color: var(--text-positive); }
+.alternative-decision.is-selected dt { color: var(--text-positive); }
 .alternatives-body figure { margin: 0; min-width: 0; }
 .alternatives-body img {
   display: block;
