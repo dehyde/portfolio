@@ -406,3 +406,6 @@
   max-width: 72ch;
   text-wrap: pretty;
 }
+@media (min-width: 761px) {
+  .intro-text h1 { font-size: clamp(48px, 6.7vw, 96px); }
+}
