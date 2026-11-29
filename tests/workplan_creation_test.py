@@ -52,6 +52,23 @@ class CreationStoryTests(unittest.TestCase):
             example = (ROOT / f'files/workplan-create-{version}.html').read_text()
             self.assertIn('id="reset" hidden', example)
 
+    def test_alternatives_link_and_comparison(self):
+        page = (ROOT / 'cases/workplan.html').read_text()
+        trigger = page.index('id="alternatives-tested"')
+        self.assertLess(page.index('Version 2: Improved and proven'), trigger)
+        self.assertLess(trigger, page.index('id="create-control-anatomy"'))
+        dialog = page.split('<dialog id="creation-alternatives"', 1)[1].split('</dialog>', 1)[0]
+        self.assertIn('aria-controls="creation-alternatives"', page)
+        self.assertIn('aria-labelledby="alternatives-heading"', dialog)
+        rows = re.findall(r'<li>(.*?)</li>', dialog, re.DOTALL)
+        self.assertEqual(len(rows), 9)
+        for letter, row in zip('abcdefghi', rows):
+            image = f'../assets/workplan-creation/alternative-{letter}.webp'
+            self.assertIn(image, row)
+            self.assertTrue((ROOT / 'cases' / image).is_file())
+            self.assertRegex(row, r'<p>[^<]+</p>')
+            self.assertEqual('>Selected</span>' in row, letter == 'i')
+
     def test_first_example_includes_milestones(self):
         example = (ROOT / 'files/workplan-create-v1.html').read_text()
         self.assertNotIn("if (mode === 'new') items.push(['◇', 'New milestone'", example)
