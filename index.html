@@ -15,7 +15,7 @@
 <meta name="twitter:title" content="Portfolio · Tom Bar-Gal Arbiv — Product design">
 <meta name="twitter:description" content="Product design case studies by Tom Bar-Gal Arbiv. Custom data management, construction planning and IoT maintenance.">
 <meta name="twitter:image" content="https://dehyde.github.io/portfolio/assets/social-preview.jpg">
-<meta name="twitter:image:alt" content="A collage of product design screens on a yellow background."><meta name="description" content="Product design case studies by Tom Bar-Gal Arbiv. Custom data management, construction planning and IoT maintenance."><meta name="theme-color" content="#ffffff"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Recursive:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=text-intro-2"></head>
+<meta name="twitter:image:alt" content="A collage of product design screens on a yellow background."><meta name="description" content="Product design case studies by Tom Bar-Gal Arbiv. Custom data management, construction planning and IoT maintenance."><meta name="theme-color" content="#ffffff"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Recursive:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=personal-projects-1"></head>
 <body id="top"><a class="skip" href="#main">Skip to content</a><div class="page">
 <header class="masthead"><a class="name" href="#top">Tom Bar-Gal Arbiv</a><nav aria-label="Main navigation"><a href="#work">Work</a><a href="#about">About</a><a href="#contact" id="contact-nav">Contact</a></nav></header>
 <main id="main">
@@ -52,7 +52,195 @@
 <article class="project augury"><a class="card" href="cases/iot-maintenance.html?theme=2" aria-labelledby="iot-title">
 <figure class="preview augury-preview" aria-label="IoT health page with enlarged battery and troubleshooting details"><div class="capture health-page"><img src="assets/iot-interface.webp" alt="IoT health page with device alerts, routers, nodes and endpoint statuses"></div><div class="capture battery-pop raised"><img src="assets/battery-estimate.png" alt="Low battery: approximately five weeks remaining"></div><div class="capture router-pop raised"><img src="assets/router-tooltip.png" alt="Router is not sending data: check power, reset the router or contact support"></div></figure>
 <div class="project-copy"><ul class="strengths" aria-label="Design strengths"><li>User research</li><li>Information architecture</li><li>Usability testing</li></ul><h3 id="iot-title"><span class="title-highlight">IoT maintenance management</span></h3><p>Turning device data into a maintenance workflow, developed through interviews and three rounds of design and usability feedback.</p><div class="card-bottom"><p class="persona-label">Target users</p><div class="people"><div class="portraits"><span class="persona-avatar"><img src="assets/portrait-reliability.webp" width="400" height="345" alt="Facility reliability manager" aria-describedby="persona-reliability-detail" loading="lazy"><span class="persona-tip" role="tooltip"><strong>Facility reliability manager</strong><span id="persona-reliability-detail">Plans production and IoT maintenance to prevent equipment failures.</span></span></span></div><p>Facility reliability managers<br>& maintenance teams</p></div></div></div>
-</a></article></div></section></section>
+</a></article></div></section>
+<section class="personal-projects" aria-labelledby="personal-title">
+  <header><h2 id="personal-title">Personal projects</h2><p>I contributed these two mods to Zen Browser’s Sine mod library. I designed the interactions and wrote the code with help from AI.</p></header>
+  <div class="personal-grid">
+    <article><button class="personal-card" type="button" data-personal-open="folders-dialog" aria-haspopup="dialog">
+      <span class="personal-art folders-art"><img src="assets/personal/zen-folders-detail.webp" alt=""></span>
+      <span class="personal-copy"><span class="personal-kicker">Open-source contribution</span><span class="personal-card-title">Zen Browser Tidy Pinned Folders</span><span class="personal-summary">Keep the sidebar focused on the folder you’re using.</span></span>
+    </button></article>
+    <article><button class="personal-card" type="button" data-personal-open="panels-dialog" aria-haspopup="dialog">
+      <span class="personal-art panels-art"><img src="assets/personal/zen-web-panel-full.png" alt=""></span>
+      <span class="personal-copy"><span class="personal-kicker">Open-source contribution</span><span class="personal-card-title">Zen Browser Web Panels</span><span class="personal-summary">Bring a second tool into view without leaving your place.</span></span>
+    </button></article>
+  </div>
+</section></section>
+<div class="personal-overlay" id="folders-dialog" hidden><section class="personal-dialog" role="dialog" aria-modal="true" aria-labelledby="folders-title" tabindex="-1">
+  <div class="personal-dialog-head"><span>OPEN-SOURCE CONTRIBUTION · ZEN BROWSER</span><button type="button" class="personal-close" aria-label="Close project">Close ×</button></div>
+  <div class="personal-dialog-body">
+    <h2 id="folders-title">Zen Browser Tidy Pinned Folders</h2>
+    <p class="personal-lead">A quieter sidebar that keeps the current folder in focus.</p>
+    <figure class="zen-recording folders-recording">
+      <video muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" poster="assets/personal/folders-poster.webp" aria-label="Opening Design collapses Research. The tabs stay pinned inside their folders." src="assets/personal/folders-in-zen.mp4"></video>
+    </figure>
+    <div class="folder-story-layout">
+    <div class="personal-story"><div><h3 class="personal-problem"><span aria-hidden="true">−</span> The problem</h3><p>Open folders accumulate as I move between tasks, making the sidebar harder to scan.</p></div><div><h3 class="personal-solution"><span aria-hidden="true">✓</span> The UX solution</h3><p>Opening a pinned folder collapses its open siblings. The folder I need stays visible while older ones get out of the way.</p></div></div>
+    <section class="zen-demo-section zen-folders-section" aria-labelledby="folders-demo-heading">
+      <div class="zen-folders-heading">
+        <h3 id="folders-demo-heading">Try Tidy Folders</h3>
+        <label class="zen-folder-switch"><input id="tidy-folders-enabled" type="checkbox" role="switch" aria-label="Tidy Folders" checked><span class="zen-folder-switch-track" aria-hidden="true"></span></label>
+      </div>
+      <div class="zen-folder-viewport">
+      <div class="zen-folder-demo" tabindex="0" aria-label="Pinned folders preview">
+      <!-- Folder geometry from Zen Browser (ZenFolder.mjs), Mozilla Public License 2.0, https://mozilla.org/MPL/2.0/. -->
+      <svg width="0" height="0" aria-hidden="true" class="zen-folder-defs" xmlns="http://www.w3.org/2000/svg"><defs>
+          <linearGradient gradientUnits="userSpaceOnUse" x1="14" y1="5.625" x2="14" y2="22.375" id="zen-folder-gradient-back">
+            <stop offset="0" style="stop-color: rgb(255, 255, 255)"/>
+            <stop offset="1" style="stop-color: rgb(0% 0% 0%)"/>
+          </linearGradient>
+          <linearGradient gradientUnits="userSpaceOnUse" x1="14" y1="9.625" x2="14" y2="22.375" id="zen-folder-gradient-front">
+            <stop offset="0" style="stop-color: rgb(255, 255, 255)"/>
+            <stop offset="1" style="stop-color: rgb(0% 0% 0%)"/>
+          </linearGradient>
+        <g id="zen-folder-back"><path class="back" d="M8 5.625H11.9473C12.4866 5.625 13.0105 5.80861 13.4316 6.14551L14.2881 6.83105C14.9308 7.34508 15.7298 7.625 16.5527 7.625H20C21.3117 7.625 22.375 8.68832 22.375 10V20C22.375 21.3117 21.3117 22.375 20 22.375H8C6.68832 22.375 5.625 21.3117 5.625 20V8C5.625 6.68832 6.68832 5.625 8 5.625Z" style="fill: #4082cc;">
+        </path><path class="back" d="M8 5.625H11.9473C12.4866 5.625 13.0105 5.80861 13.4316 6.14551L14.2881 6.83105C14.9308 7.34508 15.7298 7.625 16.5527 7.625H20C21.3117 7.625 22.375 8.68832 22.375 10V20C22.375 21.3117 21.3117 22.375 20 22.375H8C6.68832 22.375 5.625 21.3117 5.625 20V8C5.625 6.68832 6.68832 5.625 8 5.625Z" style="stroke-width: 1.5px; stroke: #0b4180; fill: url(#zen-folder-gradient-back); fill-opacity: 0.1;">
+        </path></g>
+<g id="zen-folder-front"><rect class="front" x="5.625" y="9.625" width="16.75" height="12.75" rx="2.375" style="fill: #b9daff;">
+        </rect><rect class="front" x="5.625" y="9.625" width="16.75" height="12.75" rx="2.375" style="stroke-width: 1.5px; stroke: #0b4180; fill: url(#zen-folder-gradient-front); fill-opacity: 0.1;">
+        </rect></g></defs></svg>
+        <div class="zen-folder">
+          <button type="button" class="zen-folder-button" aria-expanded="true" aria-controls="zen-tabs-research"><svg class="zen-folder-icon" aria-hidden="true" viewBox="0 0 27 27" fill="none"><use class="back" href="#zen-folder-back"></use><use class="front" href="#zen-folder-front"></use></svg>Research</button>
+          <div id="zen-tabs-research" class="zen-folder-children">
+            <div><ul>
+              <li><img src="assets/personal/zen-icons/notion.svg" alt="" width="16" height="16">Interview notes</li>
+              <li><img src="assets/personal/zen-icons/trello.svg" alt="" width="16" height="16">Recruiting board</li>
+              <li><img src="assets/personal/zen-icons/figma.svg" alt="" width="16" height="16">Journey map</li>
+            </ul></div>
+          </div>
+        </div>
+        <div class="zen-folder">
+          <button type="button" class="zen-folder-button" aria-expanded="false" aria-controls="zen-tabs-design"><svg class="zen-folder-icon" aria-hidden="true" viewBox="0 0 27 27" fill="none"><use class="back" href="#zen-folder-back"></use><use class="front" href="#zen-folder-front"></use></svg>Design</button>
+          <div id="zen-tabs-design" class="zen-folder-children" inert>
+            <div><ul>
+              <li><img src="assets/personal/zen-icons/figma.svg" alt="" width="16" height="16">Component library</li>
+              <li><img src="assets/personal/zen-icons/figma.svg" alt="" width="16" height="16">Prototype</li>
+              <li><img src="assets/personal/zen-icons/notion.svg" alt="" width="16" height="16">Design decisions</li>
+              <li><img src="assets/personal/zen-icons/github.svg" alt="" width="16" height="16">Icon set</li>
+            </ul></div>
+          </div>
+        </div>
+        <div class="zen-folder">
+          <button type="button" class="zen-folder-button" aria-expanded="false" aria-controls="zen-tabs-engineering"><svg class="zen-folder-icon" aria-hidden="true" viewBox="0 0 27 27" fill="none"><use class="back" href="#zen-folder-back"></use><use class="front" href="#zen-folder-front"></use></svg>Engineering</button>
+          <div id="zen-tabs-engineering" class="zen-folder-children" inert>
+            <div><ul>
+              <li><img src="assets/personal/zen-icons/github.svg" alt="" width="16" height="16">Pull requests</li>
+              <li><img src="assets/personal/zen-icons/github.svg" alt="" width="16" height="16">Release notes</li>
+              <li><img src="assets/personal/zen-icons/trello.svg" alt="" width="16" height="16">Issue tracker</li>
+            </ul></div>
+          </div>
+        </div>
+        <div class="zen-folder">
+          <button type="button" class="zen-folder-button" aria-expanded="false" aria-controls="zen-tabs-planning"><svg class="zen-folder-icon" aria-hidden="true" viewBox="0 0 27 27" fill="none"><use class="back" href="#zen-folder-back"></use><use class="front" href="#zen-folder-front"></use></svg>Planning</button>
+          <div id="zen-tabs-planning" class="zen-folder-children" inert>
+            <div><ul>
+              <li><img src="assets/personal/zen-icons/calendar.svg" alt="" width="16" height="16">Review schedule</li>
+              <li><img src="assets/personal/zen-icons/notion.svg" alt="" width="16" height="16">Weekly brief</li>
+              <li><img src="assets/personal/zen-icons/trello.svg" alt="" width="16" height="16">Roadmap</li>
+            </ul></div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </section>
+    </div>
+    <p class="personal-credit">Get the Tidy Pinned Folders <a href="https://sineorg.github.io/store/" target="_blank" rel="noopener noreferrer">Sine mod</a> for <a href="https://zen-browser.app/" target="_blank" rel="noopener noreferrer">Zen Browser</a> from the <a href="https://github.com/dehyde/sine-mods/tree/main/mods/sine-tidy-pinned-folders" target="_blank" rel="noopener noreferrer"><span class="personal-github-icon" aria-hidden="true"></span> <strong>GitHub page</strong></a>.</p>
+  </div>
+</section></div>
+<div class="personal-overlay" id="panels-dialog" hidden><section class="personal-dialog" role="dialog" aria-modal="true" aria-labelledby="panels-title" tabindex="-1">
+  <div class="personal-dialog-head"><span>OPEN-SOURCE CONTRIBUTION · ZEN BROWSER</span><button type="button" class="personal-close" aria-label="Close project">Close ×</button></div>
+  <div class="personal-dialog-body">
+    <h2 id="panels-title">Zen Browser Web Panels</h2>
+    <p class="personal-lead">A second tool within reach, while the page you came from stays in place.</p>
+    <figure class="zen-recording panels-recording">
+      <video muted loop playsinline disablepictureinpicture disableremoteplayback preload="none" poster="assets/personal/panels-poster.webp?v=zen-gradient" aria-label="In Zen Browser, Calendar opens beside the review notes. The pointer dismisses it, drags the panels into a new order, opens the brief in Split View, then returns to the original workspace." src="assets/personal/panels-in-zen.mp4?v=zen-gradient"></video>
+    </figure>
+    <div class="personal-story"><div><h3 class="personal-problem"><span aria-hidden="true">−</span> The problem</h3><p>Checking email, sending a message, or glancing at my calendar can take just a moment. When I switch tabs or apps to do it, I have to find my way back to the task I was focused on and remember where I left off.</p></div><div><h3 class="personal-solution"><span aria-hidden="true">✓</span> The UX solution</h3><p>I can open a second app in a floating panel and keep my work in sight. When I’m done, one click outside closes the panel and leaves me right where I was. The panel runs in a managed Zen tab, so browser extensions work there too.</p></div></div>
+    <p class="personal-credit">Get the Web Panels <a href="https://sineorg.github.io/store/" target="_blank" rel="noopener noreferrer">Sine mod</a> for <a href="https://zen-browser.app/" target="_blank" rel="noopener noreferrer">Zen Browser</a> from the <a href="https://github.com/dehyde/sine-web-panels" target="_blank" rel="noopener noreferrer"><span class="personal-github-icon" aria-hidden="true"></span> <strong>GitHub page</strong></a>.</p>
+  </div>
+</section></div>
+<script>
+let personalOpener = null;
+function closePersonalProject(overlay) {
+  overlay.querySelector('video')?.pause();
+  overlay.hidden = true;
+  document.body.classList.remove('personal-modal-open');
+  if (personalOpener) personalOpener.focus();
+}
+document.querySelectorAll('[data-personal-open]').forEach(button => {
+  button.addEventListener('click', () => {
+    const overlay = document.getElementById(button.dataset.personalOpen);
+    if (!overlay) return;
+    personalOpener = button;
+    overlay.hidden = false;
+    document.body.classList.add('personal-modal-open');
+    const dialog = overlay.querySelector('[role="dialog"]');
+    dialog.scrollTop = 0;
+    dialog.focus();
+    const video = overlay.querySelector('video');
+    if (video) {
+      if (overlay.id === "panels-dialog") video.currentTime = 0;
+      video.muted = true;
+      video.play().catch(error => {
+        if (error.name !== 'AbortError') console.warn('Story recording could not play.', error);
+      });
+    }
+  });
+});
+const folderButtons = document.querySelectorAll('.zen-folder-button');
+const tidyFoldersEnabled = document.getElementById('tidy-folders-enabled');
+const folderPreview = document.querySelector('.zen-folder-demo');
+const folderViewport = document.querySelector('.zen-folder-viewport');
+function updateFolderFade() {
+  folderViewport.classList.toggle('has-more', folderPreview.scrollTop + folderPreview.clientHeight < folderPreview.scrollHeight - 1);
+}
+folderPreview.addEventListener('scroll', updateFolderFade);
+new ResizeObserver(updateFolderFade).observe(folderPreview);
+document.querySelectorAll('.zen-folder').forEach(folder => new ResizeObserver(updateFolderFade).observe(folder));
+let lastOpenedFolder = document.querySelector('.zen-folder-button[aria-expanded="true"]');
+function setFolderOpen(folder, open) {
+  folder.setAttribute('aria-expanded', String(open));
+  document.getElementById(folder.getAttribute('aria-controls')).inert = !open;
+}
+folderButtons.forEach(button => {
+  button.addEventListener('click', () => {
+    const expand = button.getAttribute('aria-expanded') === 'false';
+    if (expand && tidyFoldersEnabled.checked) folderButtons.forEach(folder => setFolderOpen(folder, false));
+    setFolderOpen(button, expand);
+    if (expand) lastOpenedFolder = button;
+  });
+});
+tidyFoldersEnabled.addEventListener('change', () => {
+  if (tidyFoldersEnabled.checked) {
+    folderButtons.forEach(folder => {
+      if (folder !== lastOpenedFolder) setFolderOpen(folder, false);
+    });
+  }
+});
+
+document.querySelectorAll('.personal-overlay').forEach(overlay => {
+  overlay.querySelector('.personal-close').addEventListener('click', () => closePersonalProject(overlay));
+  overlay.addEventListener('click', event => {
+    if (event.target === overlay) closePersonalProject(overlay);
+  });
+  overlay.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closePersonalProject(overlay);
+    }
+    if (event.key !== 'Tab') return;
+    const controls = [...overlay.querySelectorAll('button, a[href], input, textarea, iframe, summary, video[controls], [tabindex="0"]')].filter(element => element.offsetParent !== null && !element.disabled && element.tabIndex >= 0 && !element.closest('[inert]'));
+    if (!controls.length) { event.preventDefault(); return; }
+    if (event.shiftKey && (document.activeElement === controls[0] || document.activeElement === overlay.querySelector('[role="dialog"]'))) {
+      event.preventDefault();
+      controls[controls.length - 1].focus();
+    } else if (!event.shiftKey && document.activeElement === controls[controls.length - 1]) {
+      event.preventDefault();
+      controls[0].focus();
+    }
+  });
+});
+</script>
 <section id="about" class="about about-profile" aria-labelledby="about-title"><div class="about-copy"><figure class="about-portrait"><img src="assets/tom-portrait-trial.jpg" width="914" height="1000" alt="Portrait of Tom Bar-Gal Arbiv" decoding="async"></figure><div class="about-introduction"><h2 id="about-title">About me</h2><p>Outside work, I love cinema, gaming and art, and enjoy building personal coding projects and spending time with my Belgian Malinois, Lola.</p></div></div>
 <div class="about-history"><div class="about-history-group"><h3>Product design experience</h3><ol><li><span>2023–present</span><strong>Autodesk</strong></li><li><span>2021–2023</span><strong>Augury</strong></li><li><span>2021</span><strong>Amplio</strong></li><li><span>2017–2021</span><strong>Shutterfly</strong></li></ol></div><div class="about-history-group about-teaching"><h3>Teaching <span class="teaching-subject">UX/UI, interaction and product design</span></h3><ol><li><span>2020–2026</span><strong>University of Haifa</strong></li></ol></div></div>
 <div class="about-education"><h3>Education</h3><ul>

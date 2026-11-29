@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Personal project interaction tests</title>
+<pre id="result">Running…</pre>
+<iframe id="site" title="Portfolio under test" style="height:750px;border:0"></iframe>
+<script>
+const frame = document.getElementById('site');
+const result = document.getElementById('result');
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+async function check(width) {
+  frame.style.width = width + 'px';
+  const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+  frame.src = '../index.html?preview-test=' + width;
+  await loaded;
+  const doc = frame.contentDocument;
+  const find = selector => doc.querySelector(selector);
+  const open = id => find('[data-personal-open="' + id + '"]').click();
+  assert(find('#personal-title').textContent === 'Personal projects', 'Personal projects is the category');
+  const tiles = [...doc.querySelectorAll('.personal-card')];
+  assert(tiles.length === 2 && tiles.every(tile => tile.querySelector('.personal-kicker').textContent === 'Open-source contribution'), 'Each mod is identified as an open-source contribution');
+  for (const image of doc.querySelectorAll('.personal-art img, img[src*="assets/parakit/avatar-"]')) {
+    image.loading = 'eager';
+    await image.decode();
+  }
+  open('folders-dialog');
+  const recording = find('#folders-dialog video');
+  const storyFollows = recording.compareDocumentPosition(find('.folder-story-layout')) & Node.DOCUMENT_POSITION_FOLLOWING;
+  assert(storyFollows, 'Recording precedes the folder story');
+  for (const clip of doc.querySelectorAll('.zen-recording video')) {
+    assert(!clip.controls && clip.loop && clip.muted && clip.playsInline, 'Recordings loop inline without playback controls');
+  }
+  const folders = [...doc.querySelectorAll('.zen-folder-button')];
+  assert(folders.length === 4, 'Expected four sample folders');
+  for (const button of folders.slice(1)) {
+    button.click();
+    const opened = folders.filter(folder => folder.getAttribute('aria-expanded') === 'true');
+    assert(opened.length === 1 && opened[0] === button, 'Opening a folder must collapse its siblings');
+    const tabs = doc.getElementById(button.getAttribute('aria-controls'));
+    assert(!tabs.inert && tabs.querySelectorAll('li').length >= 3, 'Expanded folder has sample tabs');
+  }
+  folders.at(-1).click();
+  assert(folders.every(button => button.getAttribute('aria-expanded') === 'false'), 'Open folder can close');
+  const tidySwitch = find('#tidy-folders-enabled');
+  tidySwitch.click();
+  folders[0].click();
+  folders[1].click();
+  assert(folders[0].getAttribute('aria-expanded') === 'true' && folders[1].getAttribute('aria-expanded') === 'true', 'With Tidy Folders off, folders stay open together');
+  tidySwitch.click();
+  assert(folders[0].getAttribute('aria-expanded') === 'false' && folders[1].getAttribute('aria-expanded') === 'true', 'Enabling Tidy Folders keeps the most recently opened folder');
+  find('#folders-dialog .personal-close').click();
+  open('panels-dialog');
+  const dialog = find('#panels-dialog [role="dialog"]');
+  assert(dialog.clientWidth > 200 && dialog.clientHeight > 200 && dialog.scrollWidth <= dialog.clientWidth + 1, 'Modal fits viewport');
+  const panelVideo = find('#panels-dialog video');
+  assert(dialog.querySelectorAll('video').length === 1 && !dialog.querySelector('iframe'), 'Web Panels uses one recording');
+  assert(!dialog.querySelector('#panels-demo-heading'), 'The interactive walkthrough is removed');
+  await panelVideo.play();
+  assert(panelVideo.videoWidth > 0 && panelVideo.duration > 0, 'The Web Panels recording decodes');
+  panelVideo.currentTime = panelVideo.duration / 2;
+  find('#panels-dialog .personal-close').click();
+  assert(panelVideo.paused, 'Closing stops the recording');
+  open('panels-dialog');
+  assert(panelVideo.currentTime < 1, 'Reopening starts at the full browser view');
+  find('#panels-dialog .personal-close').click();
+
+}
+(async () => {
+  try {
+    for (const width of [390, 1000]) await check(width);
+    result.textContent = 'PASS · 390px and 1000px';
+  } catch (error) {
+    result.textContent = 'FAIL · ' + error.message;
+    throw error;
+  }
+})();
+</script>

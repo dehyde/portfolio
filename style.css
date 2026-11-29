@@ -409,3 +409,168 @@
 @media (min-width: 761px) {
   .intro-text h1 { font-size: clamp(48px, 6.7vw, 96px); }
 }
+
+/* Personal projects */
+.personal-projects{margin-top:126px}
+.personal-projects header{margin-bottom:30px}
+.personal-projects h2{font:400 clamp(34px,3vw,44px)/1.1 var(--serif);letter-spacing:-.02em;margin:0 0 10px}
+.personal-projects header p{font:400 18px/1.5 var(--serif);color:var(--muted)}
+.personal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;max-width:960px}
+.personal-card{display:flex;flex-direction:column;width:100%;height:100%;padding:0;background:#fff;border:1px solid var(--line);text-align:left;color:var(--ink);cursor:pointer}
+.personal-card:hover,.personal-card:focus-visible{border-color:#84897f;box-shadow:0 8px 24px #20232012}
+.personal-art{display:block;width:100%;height:200px;overflow:hidden;background:#e9eee8}
+.personal-copy{display:flex;flex-direction:column;align-items:flex-start;padding:22px 24px;gap:8px}
+.personal-kicker{font:500 11px/1.4 var(--sans);letter-spacing:.08em;color:var(--muted)}
+.personal-card-title{font:400 28px/1.1 var(--serif)}
+.personal-summary{font:400 17px/1.4 var(--serif);color:var(--muted)}
+.personal-dialog{width:min(840px,94vw);height:min(760px,88vh);max-height:none;padding:0;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);overflow:auto}
+.personal-dialog::backdrop{background:#202320aa}
+.personal-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px 32px;border-bottom:1px solid var(--line);font:500 11px/1.4 var(--sans);letter-spacing:.08em;color:var(--muted)}
+.personal-dialog-head button{font:500 14px var(--sans);background:none;border:0;color:var(--ink);cursor:pointer;padding:8px}
+.personal-dialog-body{padding:32px;max-width:760px;margin:auto}
+.personal-dialog h2{font:400 clamp(36px,5vw,52px)/1.05 var(--serif);letter-spacing:-.03em;margin:0 0 12px}
+.personal-lead{font:400 22px/1.4 var(--serif);color:var(--muted);margin:0 0 28px}
+.personal-figure,.personal-panel-figure{margin:0}
+
+.personal-panel-figure img{display:block;width:100%;height:auto}
+.personal-caption,.personal-panel-figure figcaption{margin:8px 0 0;color:var(--muted);font:400 12px/1.4 var(--sans)}
+.personal-story{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:32px 0}
+.personal-story h3{font:500 15px/1.3 var(--sans);margin:0 0 8px}
+.personal-story p,.personal-credit{font:400 16px/1.6 var(--sans);color:#4e554d;margin:0}
+.personal-credit{padding:20px 0;border-top:1px solid var(--line)}
+.personal-download{display:inline-block;padding:12px 16px;background:#202320;color:white;font:500 14px/1.4 var(--sans);text-decoration:none}
+.personal-install{font:400 13px/1.5 var(--sans);color:var(--muted);margin:12px 0 0}
+@media(max-width:760px){.personal-projects{margin-top:94px}.personal-grid{grid-template-columns:1fr}.personal-dialog-body{padding:24px}.personal-dialog-head{padding:16px 24px}.personal-story{grid-template-columns:1fr;gap:20px}}
+.personal-dialog{position:fixed;inset:0;margin:auto;max-width:calc(100vw - 24px);overscroll-behavior:contain}
+.personal-card{touch-action:manipulation}
+@media(max-width:760px){.personal-dialog{width:calc(100% - 24px);height:88vh;max-height:none}.personal-dialog-head{position:sticky;top:0;z-index:1;background:#fff}}
+/* Fixed overlay avoids native dialog sizing problems in mobile preview webviews. */
+body.personal-modal-open{overflow:hidden}
+.personal-overlay[hidden]{display:none}
+.personal-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:12px;background:#202320aa}
+.personal-overlay .personal-dialog{position:relative;inset:auto;display:block;flex:0 1 840px;width:100%;max-width:840px;height:auto;max-height:calc(100% - 2px);margin:0;overflow-y:auto;overscroll-behavior:contain;outline:none}
+.personal-overlay .personal-dialog-head{position:sticky;top:0;z-index:2;background:#fff}
+.zen-demo-section{margin:32px 0}
+.zen-demo-section h3{font:500 16px/1.4 var(--sans);margin:0 0 4px}
+.zen-demo-section>p{font:400 14px/1.5 var(--sans);color:var(--muted);margin:0 0 12px}
+.personal-projects{margin-top:clamp(170px,16vw,240px)}
+.personal-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:520px}
+.personal-art{height:120px}
+.personal-copy{padding:16px;gap:6px}
+.personal-kicker{font-size:10px}
+.personal-card-title{font-size:22px}
+.personal-summary{font-size:15px}
+
+@media(max-width:760px){.personal-projects{margin-top:150px}.personal-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.personal-art{height:104px}.personal-copy{padding:12px}.personal-card-title{font-size:20px}.personal-summary{font-size:14px}}
+/* The previews use captures of the running browser for the page and panel. */
+
+/* Native screenshots and interactive excerpts share the modal's paper surface. */
+.card, .personal-card { border-radius: 0; }
+.personal-card { overflow: hidden; }
+.personal-art {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+}
+.personal-art,
+.zen-recording {
+  background-color: #e6e9e4;
+  background-image: radial-gradient(#5d72621a 0.55px, transparent 0.8px), linear-gradient(118deg, #e3ece4, #e4e7ef 65%, #eee7e3);
+  background-size: 4px 4px, 100% 100%;
+}
+.panels-art,
+.panels-recording { background-image: radial-gradient(#67758b18 0.55px, transparent 0.8px), linear-gradient(125deg, #e0e8f0, #eae6ee 72%, #ece7dc); }
+.personal-art img {
+  width: auto; max-width: 100%; height: 100%; min-height: 0;
+  display: block; border-radius: 5px; object-fit: contain;
+  box-shadow: 0 0 0 1px #202a3617, 0 2px 6px #202a361a;
+}
+.panels-art img { width:100%; height:100%; object-fit:cover; object-position:80% 12%; box-shadow:none; }
+.personal-figure img, .personal-panel-figure img {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+}
+.personal-figure figcaption, .personal-panel-figure figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font: 400 12px/1.4 var(--sans);
+}
+.zen-demo-section { border-block: 1px solid var(--line); padding: 24px 0; }
+.zen-demo-section > p { margin: 6px 0 18px; max-width: 58ch; }
+.zen-folder-demo {
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #27292c;
+}
+.zen-folder-viewport { position:relative; width:min(100%, 280px); }
+.zen-folder-viewport::after { content:""; position:absolute; inset:auto 0 0; height:36px; background:linear-gradient(transparent, #fff); pointer-events:none; opacity:0; transition:opacity .18s ease; }
+.zen-folder-viewport.has-more::after { opacity:1; }
+.zen-folder-demo { width:100%; height:340px; overflow-y:auto; scrollbar-width:none; }
+.zen-folder-demo::-webkit-scrollbar { display:none; }
+.zen-folders-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin-bottom:12px; }
+.zen-folders-heading h3 { margin:0; }
+.zen-folder-switch { display:inline-flex; align-items:center; gap:7px; cursor:pointer; font:400 12px/1.4 var(--sans); color:var(--muted); }
+.zen-folder-switch input { position:absolute; opacity:0; width:1px; height:1px; }
+.zen-folder-switch-track { width:34px; height:20px; border-radius:999px; background:#a8ada8; position:relative; transition:background .18s ease; }
+.zen-folder-switch-track::after { content:""; position:absolute; top:3px; left:3px; width:14px; height:14px; border-radius:50%; background:white; transition:transform .18s ease; }
+.zen-folder-switch input:checked + .zen-folder-switch-track { background:#426f5d; }
+.zen-folder-switch input:checked + .zen-folder-switch-track::after { transform:translateX(14px); }
+.zen-folder-switch input:focus-visible + .zen-folder-switch-track { outline:3px solid #142b50; outline-offset:3px; }
+.zen-folder-defs { position: absolute; }
+.zen-folder-button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 7px;
+  gap: 5px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.zen-folder-button:hover { background: #2529300d; }
+.zen-folder-icon { width: 28px; height: 28px; flex: none; filter: contrast(125%); }
+.zen-folder-icon use { transition: transform 300ms cubic-bezier(.42,0,0,1); }
+.zen-folder-button[aria-expanded="true"] .back { transform: skewX(16deg) translate(-4px,2px) scale(.85); }
+.zen-folder-button[aria-expanded="true"] .front { transform: skewX(-16deg) translate(8px,2px) scale(.85); }
+.zen-folder-children { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 180ms ease; }
+.zen-folder-button[aria-expanded="true"] + .zen-folder-children { grid-template-rows: 1fr; }
+.zen-folder-children > div { min-height: 0; overflow: hidden; }
+.zen-folder-children ul { border-left: 1px solid #dbdde0; margin: 0 0 2px 20px; padding: 0 0 0 15px; list-style: none; }
+.zen-folder-children li { display: flex; gap: 10px; align-items: center; min-height: 36px; }
+.zen-folder-children img { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { .zen-folder-icon use, .zen-folder-children { transition: none; } }
+
+.zen-recording {
+  margin: 0 0 28px;
+  padding: clamp(8px, 1.4vw, 14px);
+  border-radius: 12px;
+}
+.zen-recording video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #bac2ba;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.folder-story-layout .personal-story { grid-template-columns: 1fr; align-content: start; gap: 18px; margin: 0; }
+.folder-story-layout .zen-demo-section { border: 0; padding: 0; margin: 0; }
+.folder-story-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; border-top: 1px solid var(--line); padding: 24px 0; }
+@media(max-width:600px) { .folder-story-layout { grid-template-columns: 1fr; gap: 24px; } }
+.personal-credit a { text-decoration:underline; text-underline-offset:3px; }
+.personal-github-icon { display:inline-block; width:16px; height:16px; vertical-align:text-bottom; background:currentColor; mask:url("assets/personal/zen-icons/github.svg") center / contain no-repeat; }
+.personal-story h3.personal-problem,
+.personal-story h3.personal-solution { display:flex; align-items:center; gap:7px; }
+.personal-story h3.personal-problem { color:#98534e; }
+.personal-story h3.personal-solution { color:#3e745c; }
+.personal-story h3.personal-problem span,
+.personal-story h3.personal-solution span { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; font:600 14px/1 var(--sans); }
+.personal-story h3.personal-problem span { background:#f7e9e7; }
+.personal-story h3.personal-solution span { background:#e7f2eb; }
