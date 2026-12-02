@@ -33,6 +33,21 @@ try {
   const endpoints = () => [doc.querySelector('#swatches').firstElementChild, doc.querySelector('#swatches').lastElementChild]
     .map(el => el.textContent).join('/');
   const pair = endpoints();
+  const canvas = doc.querySelector('#plot');
+  function touch(type, distance) {
+    const event = new frame.contentWindow.Event(type);
+    const targetTouches = distance ? [0, 1].map(i => ({
+      identifier: i, clientX: 150 + i * distance, clientY: 300,
+    })) : [];
+    Object.defineProperty(event, 'targetTouches', {value: targetTouches});
+    canvas.dispatchEvent(event);
+  }
+  async function pinch(from, to) {
+    touch('touchstart', from);
+    touch('touchmove', to);
+    touch('touchend', 0);
+    await settle();
+  }
   for (const button of buttons) {
     button.click();
     const view = button.querySelector('strong').textContent;
@@ -40,6 +55,12 @@ try {
     assert(doc.querySelector('[name="drawing-space"]:checked').value === view.toLowerCase(), 'Drawing space differs from segment');
     assert(endpoints() === pair, 'Switching segments changed an endpoint');
     assert(!doc.querySelector('.space-transition'), 'Hidden preview is animating');
+    await settle();
+    const defaultFrame = canvas.toDataURL();
+    await pinch(50, 110);
+    assert(canvas.toDataURL() !== defaultFrame, view + ' did not zoom');
+    await pinch(150, 30);
+    assert(canvas.toDataURL() === defaultFrame, view + ' did not stop at its opening framing');
     for (const el of doc.querySelectorAll('.mini canvas, .mini-dimensions, .draw-choice')) {
       assert(!el.getClientRects().length, 'Desktop control visible in mobile layout');
     }

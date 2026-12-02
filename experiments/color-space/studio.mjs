@@ -34,6 +34,8 @@ const paletteActions = document.querySelector('.palette-actions');
 const cloudMenu = byId('point-cloud');
 const defaultCamera = { ...homeCamera(), zoom: 0.85 };
 const camera = { ...defaultCamera };
+let mobileMagnification = 1;
+let pinch = null;
 const spaceZoom = { rgb: 0.75, hsl: 0.75, lab: 1.15 };
 const state = {
   key: 'rgb',
@@ -226,7 +228,7 @@ function paint(timestamp = performance.now()) {
     path: curveSamples,
     samples: paletteSamples,
   };
-  const viewCamera = { ...camera, zoom: camera.zoom * spaceZoom[state.key] };
+  const viewCamera = { ...camera, zoom: camera.zoom * spaceZoom[state.key] * mobileMagnification };
   if (presentation) {
     Object.assign(viewCamera, presentation.camera);
     scene.gridZoom = viewCamera.zoom;
@@ -739,8 +741,33 @@ function updateDragSlice(held) {
   schedule();
 }
 
+// A second finger takes ownership from orbit or point editing. Keep ownership
+// until both fingers lift so the final finger cannot accidentally drag a point.
+function trackPinch(event) {
+  if (!mobileLayout.matches || document.documentElement.hasAttribute('data-guided')) return;
+  const [first, second] = event.targetTouches;
+  if (!second) {
+    if (pinch) pinch = first ? { waiting: true } : null;
+    return;
+  }
+  const distance = Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
+  if (!pinch && gesture) {
+    const selected = gesture.previousSelection;
+    finishGesture(true);
+    if (state.selected !== selected) selectPoint(selected);
+  }
+  if (pinch?.first !== first.identifier || pinch?.second !== second.identifier || !pinch.distance) {
+    pinch = { first: first.identifier, second: second.identifier, distance, start: mobileMagnification };
+    return;
+  }
+  mobileMagnification = clamp(pinch.start * distance / pinch.distance, 1, 3);
+  schedule();
+}
+for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+  canvas.addEventListener(type, trackPinch, { passive: true });
+}
 canvas.onpointerdown = (event) => {
-  if (gesture || event.button !== 0 || !layout) return;
+  if (pinch || gesture || event.button !== 0 || !layout) return;
   const [x, y] = locationOf(event),
     touch = event.pointerType === 'touch';
   const target = hitAt(x, y, touch);
@@ -753,6 +780,7 @@ canvas.onpointerdown = (event) => {
     last: [x, y],
     origin: [x, y],
     camera: { ...camera },
+    previousSelection: state.selected,
     hit,
     axis,
     coords: hit ? controlCoords(hit.i) : null,
@@ -792,6 +820,7 @@ function hoverPlot(x, y, touch = false, guides = layout?.guides) {
   schedule();
 }
 canvas.onpointermove = (event) => {
+  if (pinch) return;
   const [x, y] = locationOf(event);
   if (!gesture) {
     hoverPlot(x, y, event.pointerType === 'touch');
@@ -889,6 +918,7 @@ canvas.onkeydown = (event) => {
   }
   if (event.key === 'Home') {
     event.preventDefault();
+    mobileMagnification = 1;
     Object.assign(camera, defaultCamera);
     schedule();
   }
@@ -901,6 +931,7 @@ document.addEventListener('pointerout', (event) => {
   if (!event.relatedTarget?.closest?.('button, input, select, label, summary, a[href]')) hintBar.hidden = false;
 });
 window.addEventListener('blur', () => {
+  pinch = null;
   if (gesture) finishGesture();
 });
 document.addEventListener('keyup', (event) => {
@@ -940,6 +971,8 @@ function labelSpaceControls() {
 }
 labelSpaceControls();
 mobileLayout.addEventListener('change', () => {
+  pinch = null;
+  mobileMagnification = 1;
   clearSpaceTransition();
   labelSpaceControls();
   if (mobileLayout.matches && state.key !== state.drawIn) switchSpace(state.drawIn);
@@ -956,6 +989,8 @@ observer.observe(canvas);
 for (const mini of miniatures.values()) observer.observe(mini.canvas);
 
 function beginStory(chapterHash) {
+  pinch = null;
+  mobileMagnification = 1;
   document.documentElement.dataset.guided = '';
   selectPoint(null);
   state.freeHandles = [null, null, null, null];
