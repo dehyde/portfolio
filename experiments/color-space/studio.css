@@ -1630,7 +1630,6 @@ button.swatch:is(:hover, :focus-visible)::after { opacity: 1; }
 .palette-actions button[hidden] { display: none; }
 #notifications #notice:has(.notice-countdown) { pointer-events: auto; }
 .creator-credit { position: fixed; z-index: 4; left: 28px; bottom: max(14px, env(safe-area-inset-bottom)); color: #a2a2a2; font: 11px/1.5 var(--body-font); }
-.creator-credit span { margin-inline: 4px; }
 .creator-credit a { color: #c2c2c2; text-underline-offset: 3px; }
 html[data-guided] .creator-credit, html[data-opening] .creator-credit { display: none; }
 @media (max-width: 760px) {

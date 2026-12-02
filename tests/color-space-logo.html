@@ -9,6 +9,11 @@ frame.addEventListener('load', async () => {
   const doc=frame.contentDocument, win=frame.contentWindow;
   try {
     if (doc.querySelector('.brand').textContent.trim() !== 'Color Coordinates') throw Error('Unexpected project name');
+    const credit = doc.querySelector('.creator-credit');
+    const author = credit.querySelector('a');
+    if (credit.textContent.trim() !== 'Created by Tom Bar-Gal Arbiv' ||
+        author.textContent !== 'Tom Bar-Gal Arbiv' || author.href !== new URL('../../', doc.baseURI).href)
+      throw Error('The creator name should link to the portfolio');
     const verify = () => {
       const colors=[...doc.querySelectorAll('.swatch .value')].map(el=>el.textContent);
       const marks = [...doc.querySelectorAll('.mark g')].reverse();
