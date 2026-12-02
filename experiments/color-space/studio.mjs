@@ -20,7 +20,7 @@ import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camer
 import { drawPlot, guideAt } from './plot.mjs?v=anchored-names';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { reveal, startEssay } from './story.mjs?v=story-reminder';
+import { mobileLayout, reveal, startEssay } from './story.mjs?v=mobile-scroll';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
@@ -127,6 +127,7 @@ function restore(snapshot) {
   state.controls = snapshot.controls.map((c) => [...c]);
   state.freeHandles = snapshot.freeHandles.slice();
   state.drawIn = snapshot.drawIn;
+  if (mobileLayout.matches && state.key !== state.drawIn) switchSpace(state.drawIn);
   state.colorCount = snapshot.colorCount;
   state.shift = snapshot.shift;
   updatePalette();
@@ -242,7 +243,7 @@ function paint(timestamp = performance.now()) {
   if (presentation) {
     story?.positionPlot(layout);
   }
-  if (!presentation || presentation.unlock > 0) {
+  if (!mobileLayout.matches && (!presentation || presentation.unlock > 0)) {
     for (const [key, mini] of miniatures) {
       if (key !== state.key)
         drawPlot(mini.canvas, spaces[key], { ...camera, zoom: 1 }, scene, true);
@@ -581,6 +582,16 @@ function animateSpaceSwitch(key) {
   }
   miniatures.get(key).button.focus({ preventScroll: true });
 }
+function changeDrawingSpace(key) {
+  if (key === state.drawIn) return;
+  if (gesture) finishGesture();
+  const before = readPalette();
+  hideDrawingNote();
+  state.drawIn = key;
+  setNotice('');
+  updatePalette();
+  checkpoint(before);
+}
 const drawOptions = new Map();
 const drawChoices = new Map();
 for (const [key, space] of Object.entries(spaces)) {
@@ -605,16 +616,7 @@ for (const [key, space] of Object.entries(spaces)) {
   radio.setAttribute('aria-describedby', tip.id);
   drawChoices.set(key, choice);
   drawOptions.set(key, radio);
-  radio.onchange = () => {
-    if (!radio.checked || key === state.drawIn) return;
-    if (gesture) finishGesture();
-    const before = readPalette();
-    hideDrawingNote();
-    state.drawIn = key;
-    setNotice('');
-    updatePalette();
-    checkpoint(before);
-  };
+  radio.onchange = () => { if (radio.checked) changeDrawingSpace(key); };
 }
 for (const [key, space] of Object.entries(spaces)) {
   const row = document.createElement('div');
@@ -622,8 +624,6 @@ for (const [key, space] of Object.entries(spaces)) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'mini';
-  button.setAttribute('aria-label', 'Edit in ' + space.label);
-  button.title = 'Switch to ' + space.description;
   const preview = document.createElement('canvas');
   preview.setAttribute('aria-hidden', 'true');
   const header = document.createElement('span');
@@ -645,7 +645,9 @@ for (const [key, space] of Object.entries(spaces)) {
   byId('linked').append(row);
   miniatures.set(key, { row, button, canvas: preview });
   button.onclick = () => {
-    animateSpaceSwitch(key);
+    if (!mobileLayout.matches) return animateSpaceSwitch(key);
+    if (key !== state.key) switchSpace(key);
+    changeDrawingSpace(key);
   };
 }
 bindPaletteExports(paletteActions, document.querySelector('.palette-copy'), () => paletteSamples.map(sample => hex(sample.rgb)),
@@ -928,7 +930,22 @@ if (!guided) {
     shareError = error.message;
   }
 }
-switchSpace(guided ? state.drawIn : state.key);
+function labelSpaceControls() {
+  byId('linked').setAttribute('aria-label', mobileLayout.matches ? 'Viewing and drawing space' : 'Switch editing space');
+  for (const [key, { button }] of miniatures) {
+    const label = (mobileLayout.matches ? 'View and draw in ' : 'Edit in ') + spaces[key].label;
+    button.setAttribute('aria-label', label);
+    button.title = mobileLayout.matches ? label : 'Switch to ' + spaces[key].description;
+  }
+}
+labelSpaceControls();
+mobileLayout.addEventListener('change', () => {
+  clearSpaceTransition();
+  labelSpaceControls();
+  if (mobileLayout.matches && state.key !== state.drawIn) switchSpace(state.drawIn);
+  schedule();
+});
+switchSpace(guided || mobileLayout.matches ? state.drawIn : state.key);
 updatePalette();
 if (shareError) setNotice(shareError);
 window.addEventListener('hashchange', event => {

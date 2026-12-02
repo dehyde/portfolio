@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mobile color space navigation and story scrolling</title>
+<pre id="results">Running…</pre>
+<iframe width="390" height="844" title="Color Coordinates"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+const result = document.querySelector('#results');
+const assert = (value, message) => { if (!value) throw Error(message); };
+async function open(query) {
+  const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+  frame.src = '../experiments/color-space/playground.html' + query;
+  await loaded;
+  await settle();
+  return frame.contentDocument;
+}
+function settle() {
+  const win = frame.contentWindow;
+  return new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+}
+try {
+  let doc = await open('?view=story#lightness');
+  const scroll = doc.querySelector('#essay-scroll');
+  for (const selector of ['.brand', '#skip-essay', '.palette', '#essay-plot']) {
+    assert(scroll.contains(doc.querySelector(selector)), selector + ' is outside the scroller');
+  }
+  const style = el => frame.contentWindow.getComputedStyle(el);
+  const plot = doc.querySelector('#essay-plot');
+  assert(style(plot).touchAction.includes('pan-y'), 'Plot blocks vertical swipes');
+  assert(style(doc.querySelector('#lightness .essay-frame')).position === 'sticky', 'Caption is outside the native scroll chain');
+  doc = await open('');
+  const buttons = [...doc.querySelectorAll('#linked .mini')];
+  const endpoints = () => [doc.querySelector('#swatches').firstElementChild, doc.querySelector('#swatches').lastElementChild]
+    .map(el => el.textContent).join('/');
+  const pair = endpoints();
+  for (const button of buttons) {
+    button.click();
+    const view = button.querySelector('strong').textContent;
+    assert(doc.querySelector('#space-title').textContent === view && button.getAttribute('aria-pressed') === 'true', 'Incorrect selected view');
+    assert(doc.querySelector('[name="drawing-space"]:checked').value === view.toLowerCase(), 'Drawing space differs from segment');
+    assert(endpoints() === pair, 'Switching segments changed an endpoint');
+    assert(!doc.querySelector('.space-transition'), 'Hidden preview is animating');
+    for (const el of doc.querySelectorAll('.mini canvas, .mini-dimensions, .draw-choice')) {
+      assert(!el.getClientRects().length, 'Desktop control visible in mobile layout');
+    }
+  }
+  frame.width = 900;
+  await settle();
+  buttons[0].click();
+  assert(doc.querySelector('[name="drawing-space"]:checked').value === 'lab', 'Desktop view changed the drawing basis');
+  frame.width = 390;
+  await settle();
+  assert(doc.querySelector('#space-title').textContent === 'Lab', 'Returning to mobile lost the drawing basis');
+  result.textContent = 'PASS: mobile scrolling, coupled segments, stable endpoints and desktop independence.';
+} catch (error) {
+  result.textContent = 'FAIL: ' + error.message;
+  throw error;
+}
+</script>

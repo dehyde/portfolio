@@ -1480,14 +1480,29 @@ button.swatch:is(:hover, :focus-visible)::after { opacity: 1; }
   font: 11px/1.4 var(--body-font);
   text-align: left;
 }
-@media (max-width: 760px) {
-  .space-row.is-active .mini-dimensions { width: 112px; font-size: 10px; }
-  .linked { top: 102px; left: 12px; right: auto; width: 150px; height: auto; gap: 3px; }
-  .space-row { height: 88px; gap: 4px; }
-  .space-row.is-active .mini { overflow: visible; }
-  .mini-head strong { min-width: 42px; font-size: 11px; }
-  .space-row.is-active .mini-head strong { font-size: 18px; }
-  .mini canvas { inset: auto 0 auto auto; width: 78px; height: 78px; }
+@media (max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-height: 540px) {
+  .linked {
+    top: 102px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: row;
+    gap: 2px;
+    width: min(236px, calc(100% - 32px));
+    height: auto;
+    padding: 3px;
+    border: 1px solid #ffffff20;
+    border-radius: 9px;
+    background: #202020;
+  }
+  .space-row { flex: 1; min-width: 0; height: 44px; }
+  .space-row .mini { justify-content: center; border-radius: 6px; }
+  .space-row.is-active .mini { background: #414141; }
+  .space-row .mini-head strong,
+  .space-row.is-active .mini-head strong { min-width: 0; padding: 0; font-size: 14px; }
+  .space-row .mini canvas, .space-row .draw-choice,
+  .space-row.is-active .mini-dimensions { display: none; }
 }
 
 /* Interaction hints sit just above the main visualization. */
@@ -1551,7 +1566,7 @@ button.swatch:is(:hover, :focus-visible)::after { opacity: 1; }
 #notifications > p:empty { display: none !important; }
 #notifications > p:not(:empty) ~ p:not(:empty) { margin-top: 6px; }
 @media (max-width: 760px) {
-  #notifications { top: 118px; max-width: min(230px, calc(100% - 120px)); }
+  #notifications { top: 162px; max-width: min(360px, calc(100% - 32px)); }
 }
 
 .stage-foot { gap: 84px; }

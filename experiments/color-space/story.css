@@ -15,8 +15,8 @@ html[data-guided] .palette :is(.section-head, .weight-control) { display: none; 
 #essay-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 #essay-scroll:focus { outline: none; }
 .essay-frame h2:focus-visible { outline: 1px solid #ffffff60; outline-offset: 5px; }
-#essay-scroll section { min-height: 100%; }
-#essay-scroll section[data-demonstration]::after {
+#essay-scroll > section { min-height: 100%; }
+#essay-scroll > section[data-demonstration]::after {
   content: '';
   display: block;
   height: clamp(240px, 62dvh, 580px);
@@ -24,7 +24,7 @@ html[data-guided] .palette :is(.section-head, .weight-control) { display: none; 
 #essay-scroll :is(#begin, #values, #routes)::after { height: clamp(2000px, 400dvh, 4800px); }
 #essay-scroll :is(#rgb-red, #rgb-green, #rgb-blue, #rgb-pair)::after { height: clamp(560px, 125dvh, 1600px); }
 #essay-scroll :is(#hue, #saturation, #lightness, #pair)::after { height: clamp(2000px, 320dvh, 3800px); }
-#essay-scroll section:not([data-demonstration]):not(#studio)::after {
+#essay-scroll > section:not([data-demonstration]):not(#studio)::after {
   content: '';
   display: block;
   height: 26dvh;
@@ -38,7 +38,7 @@ html[data-guided] .palette :is(.section-head, .weight-control) { display: none; 
   padding: 4rem clamp(22px, 3vw, 56px);
   pointer-events: none;
 }
-#essay-scroll[data-caption-layout] section::before {
+#essay-scroll[data-caption-layout] > section::before {
   content: '';
   display: block;
   height: var(--caption-height, 100dvh);
@@ -51,8 +51,8 @@ html[data-guided] .palette :is(.section-head, .weight-control) { display: none; 
 .essay-frame > div { width: min(24vw, 340px); pointer-events: auto; }
 #essay h2 { margin: 0; font: 400 clamp(26px, 2.8vw, 46px)/1.05 var(--heading-font); letter-spacing: -.025em; text-wrap: balance; }
 #essay p { color: #c2bfbd; margin: 14px 0 0; font-size: clamp(14px, 1.08vw, 18px); line-height: 1.55; }
-#essay a, #skip-essay { color: #eee; font: 600 13px/1.5 var(--body-font); }
-#essay a { display: inline-block; margin-top: 18px; text-underline-offset: 5px; }
+#essay .essay-frame a, #skip-essay { color: #eee; font: 600 13px/1.5 var(--body-font); }
+#essay .essay-frame a { display: inline-block; margin-top: 18px; text-underline-offset: 5px; }
 .story-shortcuts {
   position: absolute;
   z-index: 2;
@@ -159,7 +159,7 @@ html[data-story-cursor] #release-cursor {
 }
 .touch-hold { position: relative; isolation: isolate; }
 .touch-hold::after { inset: auto 0 -3px; height: 2px; }
-#essay a:hover { color: white; text-decoration: underline; }
+#essay .essay-frame a:hover { color: white; text-decoration: underline; }
 #skip-essay:hover { color: white; }
 /* The same ink and paper drive every mark, including the knockouts in the illustration. */
 .pair-studies {
@@ -226,7 +226,7 @@ html[data-guided] #plot { filter: var(--question-blur, none); }
   .essay-frame > div { width: min(100%, 420px); }
   #essay h2 { font-size: clamp(21px, 5.8vw, 29px); }
   #essay p { font-size: 14px; line-height: 1.4; margin-top: 7px; }
-  #essay a { margin-top: 9px; }
+  #essay .essay-frame a { margin-top: 9px; }
 }
 
 @media (max-width: 1000px) {
@@ -467,4 +467,19 @@ html[data-story-exit] .palette-controls { translate: 0 calc(-6px * (1 - var(--to
     from { opacity: 0; translate: 0 -4px; }
     to { opacity: 1; translate: 0 0; }
   }
+}
+
+@media (max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-height: 540px) {
+  #essay-scroll[data-caption-layout] > section::before { content: none; }
+  #essay-scroll[data-caption-layout] .essay-frame { position: sticky; }
+  #essay-plot, #essay .scrub-label { touch-action: pan-y pinch-zoom; }
+  .story-touch-controls {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100dvh;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .story-touch-controls .story-shortcuts,
+  .story-touch-controls .palette:not([inert]) { pointer-events: auto; }
 }

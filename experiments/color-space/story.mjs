@@ -7,6 +7,7 @@ import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 
 import { bindStoryFinish } from './story-finish.mjs?v=wheel-release';
 
+export const mobileLayout = matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-height: 540px)');
 let storyCursor;
 
 export function reveal(t, start, end) {
@@ -92,7 +93,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   const panel = document.querySelector('#essay');
   const scroll = document.querySelector('#essay-scroll');
   const skip = document.querySelector('#skip-essay');
-  const chapters = [...scroll.querySelectorAll('section')];
+  const chapters = [...scroll.querySelectorAll(':scope > section')];
   const chapterIndices = new Map(chapters.map((chapter, i) => [chapter.id, i]));
   const questionIndex = chapterIndices.get('hypothesis');
   const cubeCamera = homeCamera();
@@ -129,6 +130,21 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   const [hue, sat, light] = spaces.hsl.coords(controls[0]);
   const events = new AbortController();
   const options = { signal: events.signal };
+  // Keep fixed controls in the native scroll chain, including a swipe that starts on a button.
+  const touchControls = scroll.querySelector('.story-touch-controls');
+  const overlays = [document.querySelector('.top'), palette, skip.parentElement].map(element => ({
+    element, parent: element.parentNode, next: element.nextSibling,
+  }));
+  function placeControls(inScroller) {
+    for (const { element, parent, next } of overlays) {
+      if (inScroller) touchControls.append(element);
+      else if (element.parentNode !== parent) parent.insertBefore(element, next);
+    }
+  }
+  placeControls(mobileLayout.matches);
+  mobileLayout.addEventListener('change', event => placeControls(event.matches), options);
+  events.signal.addEventListener('abort', () => placeControls(false), { once: true });
+
   let pending = 0;
   let previousProgress = -1;
   let previousChapter = 0;
@@ -232,7 +248,8 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       const u = Math.min(1, Math.abs(distance) / band);
       // Drive the whole caption from one position, including the pinned interval.
       const travel = motion.matches ? distance : distance * u * u * (3 - 2 * u);
-      const y = clamp(travel, -height, height);
+      // Mobile captions follow native sticky scrolling. Apply only the easing offset.
+      const y = mobileLayout.matches ? travel - distance : clamp(travel, -height, height);
       const placement = '0 ' + y + 'px';
       if (frame.style.translate !== placement) frame.style.translate = placement;
     }
@@ -528,6 +545,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   }
 
   interaction.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch' && mobileLayout.matches) return;
     if (event.button !== 0 || dragging || !drawing || !view.interactive) return;
     const [x, y] = locate(event);
     takeControl();
@@ -566,6 +584,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     redraw();
   }, options);
   interaction.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch' && mobileLayout.matches) return;
     if (!drawing || !view.interactive) return;
     const [x, y] = locate(event);
     if (!dragging) {
@@ -741,7 +760,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   scroll.addEventListener('focusin', event => {
     if (!event.target.matches('a, button, input, select, textarea')) return;
     const chapter = event.target.closest('section');
-    if (!chapter) return;
+    if (!chapters.includes(chapter)) return;
     const rect = event.target.getBoundingClientRect();
     if (rect.bottom <= 0 || rect.top >= scroll.clientHeight) scroll.scrollTop = chapter.offsetTop;
   }, options);
