@@ -1,0 +1,84 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Hold at the end of the color story</title>
+<pre id="results">Running…</pre>
+<iframe title="Story" src="../experiments/color-space/playground.html?view=story#studio" width="1000" height="700"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+frame.addEventListener('load', async () => {
+  const win = frame.contentWindow, doc = frame.contentDocument;
+  const scroll = doc.querySelector('#essay-scroll'), cta = doc.querySelector('#finish-story');
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const assert = (ok, message) => { if (!ok) throw Error(message); };
+  const wheel = (deltaY, momentum) => {
+    const event = new win.WheelEvent('wheel', { bubbles: true, deltaY });
+    Object.defineProperty(event, 'momentum', { value: momentum });
+    scroll.dispatchEvent(event);
+  };
+  const mouse = (type, y) => scroll.dispatchEvent(new win.PointerEvent(type, {
+    bubbles: true, pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0,
+    buttons: type === 'pointerup' ? 0 : 1, clientX: 150, clientY: y,
+  }));
+  const holding = () => cta.hasAttribute('data-holding');
+  try {
+    await doc.fonts.ready;
+    scroll.scrollTop = scroll.scrollHeight - scroll.clientHeight - 90;
+    wheel(16);
+    scroll.scrollTop = scroll.scrollHeight;
+    wheel(12);
+    assert(!holding(), 'Scrolling into the last chapter should not arm the button');
+    await wait(210);
+    wheel(18);
+    assert(holding(), 'A new upward trackpad gesture at the end should fill the button');
+    wheel(16, true);
+    assert(!holding(), 'Reported momentum should cancel the fill immediately');
+    wheel(22, true);
+    assert(!holding(), 'Momentum must not rearm the button');
+    await wait(210);
+    for (const delta of [24, 22, 18, 15, 12]) {
+      wheel(delta);
+      await wait(12);
+    }
+    assert(!holding(), 'An unmarked decaying trackpad tail should cancel the fill');
+    await wait(210);
+    wheel(12, false);
+    await wait(30);
+    wheel(12, false);
+    const scale = () => new win.DOMMatrix(win.getComputedStyle(cta, '::before').transform).a;
+    const lastInputFill = scale();
+    await wait(40);
+    assert(lastInputFill > 0 && scale() === lastInputFill, 'Progress should only advance on active wheel events');
+    await wait(80);
+    assert(!holding(), 'A trackpad pause must reset the fill');
+    mouse('pointerdown', 260);
+    assert(!holding(), 'A press by itself should not start the hold');
+    mouse('pointermove', 220);
+    await wait(250);
+    const fill = new win.DOMMatrix(win.getComputedStyle(cta, '::before').transform).a;
+    assert(holding() && fill > 0 && fill < 1, 'The button should show partial progress');
+    mouse('pointerup', 220);
+    await wait(190);
+    assert(!holding() && !doc.querySelector('#essay').hidden &&
+      new win.DOMMatrix(win.getComputedStyle(cta, '::before').transform).a === 0,
+      'Releasing early should empty the button and stay in the story');
+    frame.width = 390;
+    frame.height = 700;
+    await wait(100);
+    scroll.scrollTop = scroll.scrollHeight;
+    await wait(60);
+    const swatches = doc.querySelector('#swatches');
+    const storyY = swatches.getBoundingClientRect().top;
+    mouse('pointerdown', 260);
+    mouse('pointermove', 218);
+    await wait(850);
+    assert(doc.documentElement.hasAttribute('data-story-exit') || doc.querySelector('#essay').hidden,
+      'A stationary held pointer should enter as soon as the fill completes');
+    await wait(600);
+    assert(doc.querySelector('#essay').hidden && doc.querySelector('#space-title').textContent === 'RGB',
+      'Holding must use the final RGB playground handoff');
+    assert(Math.abs(swatches.getBoundingClientRect().top - storyY) <= 14 &&
+      swatches.getBoundingClientRect().bottom < win.innerHeight, 'Handoff pushed the palette out of the phone viewport');
+    document.querySelector('#results').textContent = 'PASS: deliberate pull, cancellation, progress and completion.';
+  } catch (e) { document.querySelector('#results').textContent = 'FAIL: ' + e.message; }
+}, { once: true });
+</script>

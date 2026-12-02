@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Contextual hints test</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html" width="1000" height="800"></iframe>
+<script type="module">
+import { spaces, fromHex, positionOf } from '../experiments/color-space/model.mjs';
+import { cameraTransform, homeCamera } from '../experiments/color-space/camera.mjs';
+const frame=document.querySelector('iframe');
+frame.addEventListener('load', async()=>{
+  const doc=frame.contentDocument, win=frame.contentWindow;
+  try {
+    await new Promise(resolve=>win.requestAnimationFrame(()=>win.requestAnimationFrame(resolve)));
+    const canvas=doc.querySelector('#plot'), orbit=doc.querySelector('#orbit-hint'), bar=doc.querySelector('.stage-foot');
+    const check=(condition,message)=>{if(!condition)throw Error(message)};
+    const width=canvas.clientWidth,height=canvas.clientHeight,rect=canvas.getBoundingClientRect();
+    const camera=cameraTransform({...homeCamera(),zoom:.6375},width/2,height/2-(width<600?24:0),Math.min(width/3.65,height/3.35));
+    const [x,y]=camera.project(positionOf(spaces.rgb,fromHex('#5241C8')));
+    const move=(px,py)=>canvas.dispatchEvent(new win.PointerEvent('pointermove',{pointerId:1,pointerType:'mouse',clientX:rect.left+px,clientY:rect.top+py}));
+    check(doc.querySelector('#drag-hint').textContent==='Drag points to edit'&&!orbit.hidden,'Incorrect resting hints');
+    move(x,y);check(orbit.hidden,'Orbit remained visible over a point');
+    move(10,10);check(!orbit.hidden,'Orbit did not return over background');
+    doc.querySelector('[data-export="css"]').dispatchEvent(new win.PointerEvent('pointerover',{bubbles:true}));
+    check(bar.hidden,'Hints stayed visible over a control');
+    doc.querySelector('[data-export="css"]').dispatchEvent(new win.PointerEvent('pointerout',{bubbles:true,relatedTarget:canvas}));
+    check(!bar.hidden,'Hints did not return');
+    document.querySelector('#results').textContent='PASS: hints reflect hovered points, background, and controls.';
+  } catch(error) {document.querySelector('#results').textContent='FAIL: '+error.message;throw error}
+});
+</script>

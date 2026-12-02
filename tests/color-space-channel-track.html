@@ -1,0 +1,130 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Channel handle interaction test</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html" width="1080" height="800"></iframe>
+<script type="module">
+import { spaces, fromHex, positionOf, channelGuides } from '../experiments/color-space/model.mjs';
+import { homeCamera, cameraTransform } from '../experiments/color-space/camera.mjs';
+const frame = document.querySelector('iframe');
+frame.addEventListener('load', async () => {
+  const doc = frame.contentDocument, win = frame.contentWindow;
+  const plot = doc.querySelector('#plot'), ctx = plot.getContext('2d');
+  const stroke = ctx.stroke, fill = ctx.fill;
+  let disks = 0;
+  ctx.fill = function (...args) {
+    if (this.fillStyle.startsWith('rgba(224, 224, 224,')) disks++;
+    return fill.apply(this, args);
+  };
+  let width = 0, neutralGuide = false, reference;
+  const drawImage = ctx.drawImage;
+  ctx.drawImage = function (image, ...args) {
+    if (image.width === plot.width && image.height === plot.height) reference = image;
+    return drawImage.call(this, image, ...args);
+  };
+  const gridInk = () => reference.getContext('2d').getImageData(0, 0, reference.width, reference.height)
+    .data.reduce((total, value, index) => total + (index % 4 === 3 ? value : 0), 0);
+  ctx.stroke = function () {
+    if (this.strokeStyle === '#aeaeae' && this.lineWidth === 1 && this.getLineDash().length > 0 && this.globalAlpha < 0.5) neutralGuide = true;
+    if (this.strokeStyle === '#131313') width = this.lineWidth;
+    stroke.call(this);
+  };
+  try {
+    const paint = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+    const check = (condition, message) => { if (!condition) throw new Error(message); };
+    doc.querySelector('#silhouette').click();
+    await paint();
+    const restInk = gridInk();
+    const h = plot.clientHeight, w = plot.clientWidth, rect = plot.getBoundingClientRect();
+    const transform = cameraTransform({ ...homeCamera(), zoom: .6375 }, w / 2, h / 2, Math.min(w / 3.65, h / 3.35));
+    const { project } = transform;
+    const rgb = fromHex('#5241C8'), start = project(positionOf(spaces.rgb, rgb));
+    plot.setPointerCapture = () => {};
+    plot.hasPointerCapture = () => false;
+    const send = (type, x, y) => plot.dispatchEvent(new win.PointerEvent(type, {
+      pointerId: 1, pointerType: 'mouse', button: 0, clientX: rect.left + x, clientY: rect.top + y,
+    }));
+    send('pointerdown', ...start);
+    send('pointerup', ...start);
+    await paint();
+    const guide = channelGuides(spaces.rgb, rgb, project).find(g => g.index === 0);
+    send('pointermove', guide.x, guide.y);
+    await paint();
+    const hoverWidth = width;
+    check(disks >= 2, 'Missing translucent disks on endpoint rail');
+    check(hoverWidth > 0, 'Hover did not preview the red channel');
+    width = 0;
+    send('pointermove', 8, 8);
+    await paint();
+    check(width === 0, 'Track persisted after hover');
+    send('pointerdown', guide.x, guide.y);
+    send('pointermove', guide.x + guide.dx, guide.y + guide.dy);
+    await paint();
+    check(width === hoverWidth && width < 5.8, 'Held rail changed width or competes with the curve');
+    await new Promise(resolve => win.setTimeout(resolve, 300));
+    const heldInk = gridInk();
+    check(heldInk > 0 && heldInk < restInk * 0.5, 'Grid did not recede while holding the rail');
+    const edited = doc.querySelector('.swatch .value').textContent;
+    check(edited !== '#5241C8' && edited.endsWith('41C8'), 'Drag changed the wrong channels');
+    width = 0;
+    send('pointerup', guide.x + guide.dx, guide.y + guide.dy);
+    await paint();
+    check(width <= hoverWidth, 'Track stayed in its held state after release');
+    width = 0;
+    send('pointermove', 8, 8);
+    await paint();
+    check(width === 0, 'Track persisted away from the handle after release');
+    await new Promise(resolve => win.setTimeout(resolve, 300));
+    const releasedInk = gridInk();
+    // Read coverage over the whole layer; the two rasterizations can differ at pixel edges.
+    check(Math.abs(releasedInk / restInk - 1) < 0.06 && releasedInk > heldInk * 2,
+      'Grid did not recover its resting coverage after release');
+    const away = project(spaces.rgb.position([245,65,200]));
+    send('pointerdown', ...away);
+    send('pointerup', ...away);
+    check(doc.querySelector('.swatch .value').textContent === edited, 'Track allowed click-to-pick');
+    const swatchValues = () => [...doc.querySelectorAll('.swatch .value')].map(el => el.textContent);
+    const endpoints = swatchValues();
+    for (const [color, outside] of [['#A03BEC', true], ['#FF6969', false]]) {
+      const handleRgb = fromHex(color);
+      let coords = spaces.rgb.coords(handleRgb);
+      const [x, y, z] = project(positionOf(spaces.rgb, handleRgb));
+      send('pointerdown', x, y);
+      if (outside) {
+        const dx = 200;
+        coords = spaces.rgb.unproject(transform.atDepth(x + dx, y, z));
+        check(coords.some(v => v < 0 || v > 255), 'Test handle did not leave the gamut');
+        send('pointermove', x + dx, y);
+      }
+      send('pointerup', x + (outside ? 200 : 0), y);
+      await paint();
+      const axis = channelGuides(spaces.rgb, handleRgb, project, coords).find(g => g.index === 0);
+      const before = swatchValues();
+      width = 0;
+      neutralGuide = false;
+      disks = 0;
+      send('pointermove', axis.x, axis.y);
+      await paint();
+      check(neutralGuide && width === 0 && disks === 0, 'Bézier hover should show a neutral guide');
+      neutralGuide = false;
+      send('pointerdown', axis.x, axis.y);
+      send('pointermove', axis.x + axis.dx, axis.y + axis.dy);
+      await paint();
+      check(neutralGuide && width === 0 && disks === 0, 'Bézier drag should keep a neutral guide');
+      const after = swatchValues();
+      check(after[0] === endpoints[0] && after.at(-1) === endpoints.at(-1), 'Handle drag changed an endpoint');
+      check(after.some((value, i) => value !== before[i]), 'Palette did not update during the handle drag');
+      send('pointerup', axis.x + axis.dx, axis.y + axis.dy);
+      await paint();
+    }
+    document.querySelector('#results').textContent = 'PASS: endpoint gradients, neutral Bézier guides inside and outside the gamut, live palette updates, and pointer interactions.';
+  } catch (error) {
+    document.querySelector('#results').textContent = 'FAIL: ' + error.message;
+    throw error;
+  } finally {
+    ctx.stroke = stroke;
+    ctx.fill = fill;
+    ctx.drawImage = drawImage;
+  }
+});
+</script>

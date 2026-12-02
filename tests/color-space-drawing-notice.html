@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Drawing space notifications</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html" width="1050" height="760"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+frame.addEventListener('load', async () => {
+  const doc = frame.contentDocument, win = frame.contentWindow;
+  const get = selector => doc.querySelector(selector);
+  const check = (v, msg) => { if (!v) throw Error(msg); };
+  const basis = () => get('[name="drawing-space"]:checked').value;
+  const values = () => [...doc.querySelectorAll('.swatch .value')].map(el => el.textContent);
+  const view = key => get('[aria-label="Edit in ' + key + '"]').click();
+  const note = get('#drawing-note');
+  const motion = !win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finishExit = async () => {
+    await Promise.all(note.getAnimations().map(animation => animation.finished));
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+  };
+  try {
+    const original = values();
+    view('HSL');
+    check([...get('#drawing-message').querySelectorAll('strong')].map(el => el.textContent).join() === 'HSL,RGB'
+      && get('#drawing-switch').textContent === 'Change', 'Show both space names in bold beside the Change action');
+    const actions = note.querySelector('.notice-actions');
+    check(Math.abs(actions.getBoundingClientRect().right - get('#drawing-dismiss').getBoundingClientRect().right) < 1, 'Actions must align right in both banner states');
+    const area = get('#notifications').getBoundingClientRect();
+    const bar = note.querySelector('.notice-countdown');
+    check(Math.abs(bar.getBoundingClientRect().bottom - area.bottom) < 1 &&
+      bar.getAnimations()[0].effect.getTiming().duration > 10000, 'The reading timer should run along the banner border');
+    check(bar.getAnimations()[0].effect.getTiming().delay === (motion ? 200 : 0), 'Start the countdown after entry');
+    check(!note.hidden && basis() === 'rgb' && note.querySelector('.notice-countdown'), 'Mismatch should explain the existing drawing basis with a timer');
+    const compact = get('#drawing-message').getBoundingClientRect(), action = get('#drawing-switch').getBoundingClientRect();
+    check(action.left >= compact.right && action.top < compact.bottom && !get('.notice-hand').getClientRects().length,
+      'The compact notice should place Change inline and leave the animated hand for other messages');
+    get('#drawing-switch').click();
+    check(get('#drawing-message').hidden && !get('#drawing-confirmation').hidden &&
+      get('#drawing-confirmation').textContent.includes('colors between them will change'), 'Explain the effect before recalculating');
+    check(!note.querySelector('.notice-countdown') && !get('#drawing-yes').hidden, 'A confirmation must wait for a decision');
+    get('#drawing-no').click();
+    check(note.inert && (motion ? !note.hidden && note.getAnimations().length : note.hidden),
+      'An outgoing notice should release input immediately and finish its visual exit');
+    await finishExit();
+    check(note.hidden && values().join() === original.join(), 'No should keep the original palette');
+    view('Lab');
+    get('#drawing-switch').click();
+    get('#drawing-yes').click();
+    await finishExit();
+    const changed = values();
+    check(note.hidden && basis() === 'lab' && changed[0] === original[0] && changed.at(-1) === original.at(-1)
+      && changed.join() !== original.join(), 'Yes must preserve endpoints and recalculate the middle swatches');
+    view('RGB');
+    get('#drawing-dismiss').click();
+    check(note.inert && basis() === 'lab', 'Dismiss should keep the drawing basis');
+    view('HSL');
+    await finishExit();
+    check(!note.inert && !note.hidden && get('#drawing-view').textContent === 'HSL',
+      'An interrupted exit should leave the new mismatch active');
+    note.querySelector('.notice-countdown').getAnimations()[0].finish();
+    await new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+    await finishExit();
+    check(note.hidden, 'When the countdown finishes the notice must disappear');
+    get('[name="drawing-space"][value="hsl"]').click();
+    check(basis() === 'hsl' && note.hidden, 'Explicit drawing choices apply directly');
+    document.querySelector('#results').textContent = 'PASS: mismatch timer, confirm, cancel, dismiss and direct drawing-space selection.';
+  } catch (error) { document.querySelector('#results').textContent = 'FAIL: ' + error.message; }
+});
+</script>

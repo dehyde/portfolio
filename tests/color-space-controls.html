@@ -1,0 +1,127 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Manual endpoint controls test</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html" width="800" height="600"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+frame.addEventListener('load', async () => {
+  const doc = frame.contentDocument, win = frame.contentWindow;
+  const get = selector => doc.querySelector(selector);
+  const assert = (condition, message) => { if (!condition) throw new Error(message); };
+  const type = (input, value) => {
+    input.value = value;
+    input.dispatchEvent(new win.Event('input', { bubbles: true }));
+  };
+  try {
+    const first = get('#swatches > :first-child'), last = get('#swatches > :last-child');
+    const form = get('#endpoint-editor'), hex = get('#endpoint-hex');
+    assert(doc.querySelectorAll('button.swatch').length === 2 && !get('#points, .copy'), 'Unexpected palette controls');
+    get('#swatches > :nth-child(2)').click();
+    assert(form.hidden, 'Intermediate swatch opened the editor');
+    get('[aria-label="Edit in HSL"]').click();
+    last.click();
+    assert(get('#editor-spaces [aria-pressed="true"]').value === 'hsl', 'Editor did not follow the view');
+    const initial = last.querySelector('.value').textContent, start = first.querySelector('.value').textContent;
+    assert(hex.disabled && get('.hex-field').hidden, 'Hex shown in HSL mode');
+    get('#editor-spaces [value="hex"]').click();
+    assert(!hex.disabled && get('.channel-fields').hidden, 'Hex mode did not replace channels');
+    type(hex, '#xyz');
+    form.requestSubmit();
+    assert(!form.hidden && !hex.validity.valid, 'Invalid hex accepted');
+    assert(get('.color-comparison').inert, 'Comparison appeared before an edit');
+    type(hex, '0f0');
+    assert(!get('.color-comparison').inert, 'Comparison did not appear after edit');
+    assert(get('.original-preview').style.backgroundColor !== get('.color-preview').style.backgroundColor, 'Comparison did not update');
+    get('#revert-color').click();
+    assert(last.querySelector('.value').textContent === initial && get('.color-comparison').inert, 'Revert did not restore original');
+    type(hex, '0f0');
+    assert(last.querySelector('.value').textContent === '#00FF00', 'Hex edit was not live');
+    get('#editor-spaces [value="hsl"]').click();
+    assert(get('[aria-label="Hue"]').value === '120', 'Hex did not update channels');
+    const hue = get('[aria-label="Hue"]');
+    const hueWidth = hue.getBoundingClientRect().width;
+    hue.focus();
+    type(hue, '99.73456');
+    hue.blur();
+    assert(hue.value === '100' && hue.getBoundingClientRect().width === hueWidth, 'HSL readout should round without resizing');
+    hue.focus();
+    assert(hue.valueAsNumber === 99.73456, 'Focusing a hue must recover its precision');
+    hue.blur();
+    get('#editor-spaces [value="lab"]').click();
+    const blueYellow = get('[aria-label="Blue–yellow"]');
+    const labWidth = blueYellow.getBoundingClientRect().width;
+    blueYellow.focus();
+    type(blueYellow, '-102.456');
+    blueYellow.blur();
+    assert(blueYellow.value === '-102.5' && labWidth > hueWidth && labWidth === blueYellow.getBoundingClientRect().width,
+      'Lab should reserve space for a signed value with one decimal');
+    blueYellow.focus();
+    assert(blueYellow.valueAsNumber === -102.456, 'Lab precision was lost on blur');
+    get('#editor-spaces [value="hex"]').click();
+    type(hex, '0f0');
+    get('#editor-spaces [value="rgb"]').click();
+    assert(get('#space-title').textContent === 'HSL' && get('[aria-label="Green"]').value === '255', 'Switch changed view or color');
+    const caption = get('.scrub-label');
+    caption.setPointerCapture = () => {};
+    const scrub = (type, x) => caption.dispatchEvent(new win.PointerEvent(type, {
+      bubbles: true, isPrimary: true, pointerId: 1, button: 0, clientX: x,
+    }));
+    const red = get('[aria-label="Red"]');
+    red.focus();
+    type(red, '9.87654');
+    assert(red.validity.valid, 'RGB should accept decimal input');
+    scrub('pointerdown', 10);
+    scrub('pointermove', 12);
+    assert(red.value === '12', 'Scrubbing should show the rounded value');
+    scrub('pointerup', 12);
+    red.focus();
+    assert(Math.abs(red.valueAsNumber - 11.87654) < 1e-10, 'A scrub should preserve fractional precision');
+    type(red, '0');
+    scrub('pointerdown', 10);
+    scrub('pointermove', 30);
+    assert(get('[aria-label="Red"]').value === '20' && last.querySelector('.value').textContent === '#14FF00', 'Caption did not scrub live');
+    scrub('pointermove', 16);
+    assert(get('[aria-label="Red"]').value === '6', 'Reverse scrub failed');
+    scrub('pointercancel', 16);
+    assert(last.querySelector('.value').textContent === '#00FF00', 'Canceled scrub lost its starting color');
+    type(get('[aria-label="Red"]'), '256');
+    form.requestSubmit();
+    assert(!form.hidden && last.querySelector('.value').textContent === '#00FF00', 'Out-of-range RGB accepted');
+    type(get('[aria-label="Red"]'), '128');
+    assert(hex.value === '#80FF00', 'Channel edit did not update hex');
+    assert(!form.hidden && last.querySelector('.value').textContent === '#80FF00' && first.querySelector('.value').textContent === start, 'Applied to wrong endpoint');
+    get('#undo').click();
+    assert(last.querySelector('.value').textContent === initial, 'Undo failed');
+    get('#redo').click();
+    assert(last.querySelector('.value').textContent === '#80FF00', 'Redo failed');
+    first.click();
+    get('#editor-spaces [value="hex"]').click();
+    type(hex, '#ffffff');
+    form.dispatchEvent(new win.KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
+    assert(form.inert && doc.activeElement === first && first.querySelector('.value').textContent === start, 'Escape committed or lost focus');
+    frame.width = '360';
+    await new Promise(resolve => win.requestAnimationFrame(resolve));
+    for (const button of [first, last]) {
+      button.scrollIntoView({ block: 'end' });
+      button.click();
+      await new Promise(resolve => win.setTimeout(resolve, 300));
+      get('#editor-spaces [value="lab"]').click();
+      await new Promise(resolve => win.setTimeout(resolve, 250));
+      const box = form.getBoundingClientRect();
+      const labFields = [...form.querySelectorAll('.channel-fields input')];
+      for (const field of labFields) {
+        const bounds = field.getBoundingClientRect();
+        assert(bounds.left >= box.left && bounds.right <= box.right, 'Mobile Lab field is clipped');
+      }
+      assert(box.width <= win.innerWidth - 30, 'Panel exceeds available width');
+      assert(box.left >= 0 && box.right <= win.innerWidth && box.top >= 0 && box.bottom <= win.innerHeight, 'Editor overflows viewport');
+      form.dispatchEvent(new win.KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
+    }
+    document.querySelector('#results').textContent = 'PASS: endpoint editing, input validation, space switching, undo, keyboard dismissal and mobile placement.';
+  } catch (error) {
+    document.querySelector('#results').textContent = 'FAIL: ' + error.message;
+    throw error;
+  }
+});
+</script>

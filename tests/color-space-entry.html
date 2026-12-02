@@ -1,0 +1,189 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Color Coordinates entry choices</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Coordinates entry" src="../experiments/color-space/playground.html?view=home" width="1000" height="760"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+const assert = (condition, message) => { if (!condition) throw new Error(message); };
+frame.addEventListener('load', async () => {
+  try {
+    const win = frame.contentWindow, doc = frame.contentDocument;
+    const plot = doc.querySelector('#plot');
+    const welcome = doc.querySelector('#welcome');
+    const scroll = doc.querySelector('#essay-scroll');
+    const distance = doc.querySelector('#essay-entrance').offsetHeight;
+    const ready = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+    const reduced = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    assert(!welcome.hidden && scroll.scrollTop === 0, 'Choice screen missing');
+    assert(doc.querySelector('#welcome-title').textContent === 'An experiment in visualizing color harmony in 3D space', 'Title incorrect');
+    const hero = doc.querySelector('#hero-surface');
+    const heroPath = doc.querySelector('#hero-foreground');
+    assert(hero.clientWidth >= win.innerWidth - 20 && hero.clientHeight === win.innerHeight, 'Hero should fill the opening');
+    const skip = doc.querySelector('#skip-essay');
+    const caption = doc.querySelector('#begin .essay-frame');
+    const opacity = element => Number(win.getComputedStyle(element).opacity);
+    const corner = skip.getBoundingClientRect();
+    const label = skip.querySelector('.play-label');
+    const labelHeight = label.getBoundingClientRect().height;
+    const paddedHit = doc.elementFromPoint(corner.right - 14, corner.bottom - 10);
+    assert(paddedHit === skip && corner.height >= 116 && parseFloat(win.getComputedStyle(skip).borderRadius) <= 7, 'Opening card padding should be clickable');
+    assert(Math.abs(labelHeight - label.offsetHeight) < 1, 'Card lettering should render at its native size');
+    await ready();
+    const cue = doc.querySelector('#welcome-story');
+    const cueRect = cue.getBoundingClientRect(), labelRect = label.getBoundingClientRect();
+    const offset = cueRect.top + cueRect.height / 2 - (labelRect.top + labelRect.height / 2);
+    assert(Math.abs(offset - 8) < 1, 'Scroll cue should sit just below the playground label');
+    const wheel = win.getComputedStyle(cue.querySelector('.scroll-icon'), '::after');
+    assert(wheel.animationName === (reduced ? 'none' : 'story-wheel'), 'Scroll wheel should respect motion preferences');
+    const gap = win.innerWidth - corner.right;
+    assert(gap >= 22 && gap <= 70 && win.innerHeight - corner.bottom >= 24, 'Playground control needs a generous corner inset');
+    const key = skip.querySelector('.hold-prefix'), cube = skip.querySelector('canvas');
+    function cubeSpan() {
+      const rect = cube.getBoundingClientRect();
+      assert(cube.width === Math.round(rect.width * win.devicePixelRatio) &&
+        cube.height === Math.round(rect.height * win.devicePixelRatio),
+        'The cube backing store must match the displayed pixels');
+      const pixels = cube.getContext('2d').getImageData(0, 0, cube.width, cube.height).data;
+      let left = cube.width, right = -1;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3] < 12 || pixels[i] < 200 || pixels[i] !== pixels[i + 1] || pixels[i] !== pixels[i + 2]) continue;
+        const x = i / 4 % cube.width;
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+      }
+      return (right - left + 1) / win.devicePixelRatio;
+    }
+    const openingCubeSpan = cubeSpan();
+    assert(openingCubeSpan > 52, 'The opening cube should fill its enlarged slot');
+    assert(skip.hasAttribute('data-open') && opacity(cube) === 1 && opacity(key) === 0, 'Opening should show the cube shortcut');
+    assert(opacity(caption) === 0, 'Story caption arrived on the opening screen');
+    if (!reduced) {
+      const initialPath = heroPath.toDataURL();
+      for (let i = 0; i < 12 && initialPath === heroPath.toDataURL(); i++) await ready();
+      assert(initialPath !== heroPath.toDataURL(), 'The HSL path should drift while the hero is idle');
+      const ctx = heroPath.getContext('2d');
+      const { stroke, moveTo, lineTo } = ctx;
+      let start, end;
+      const diamonds = [];
+      ctx.moveTo = function(x, y) { start = [x, y]; return moveTo.call(this, x, y); };
+      ctx.lineTo = function(x, y) { end = [x, y]; return lineTo.call(this, x, y); };
+      ctx.stroke = function(...args) {
+        if (this.strokeStyle === '#ffffff' && start && end) {
+          diamonds.push({ radius: Math.abs(end[0] - start[0]), opacity: this.globalAlpha });
+        }
+        return stroke.apply(this, args);
+      };
+      for (const [progress, full] of [[.29, true], [.67, false], [.29, true]]) {
+        diamonds.length = 0;
+        scroll.scrollTop = distance * progress;
+        for (let i = 0; diamonds.length < 2 && i < 12; i++) await ready();
+        assert(diamonds.length >= 2 && diamonds.slice(-2).every(d =>
+          d.opacity === 1 && (full ? d.radius === 8 : d.radius > 0 && d.radius < 4)),
+          'The folding diamonds should shrink at full opacity and recover on reverse scroll');
+      }
+      Object.assign(ctx, { stroke, moveTo, lineTo });
+      scroll.scrollTop = distance / 2;
+      await ready();
+      const staged = heroPath.toDataURL();
+      assert(opacity(key) > 0 && opacity(key) < 1 && opacity(cube) < 1, 'Cube and hold instruction should trade places gradually');
+      const halfway = skip.getBoundingClientRect();
+      assert(cubeSpan() < openingCubeSpan - 6, 'The renderer should shrink the geometry inside the native-size canvas');
+      assert(halfway.height > 70 && halfway.height < corner.height && halfway.width < corner.width && Math.abs(label.getBoundingClientRect().height - labelHeight) < 1 && Math.abs(halfway.bottom - corner.bottom) < 1 &&
+        label.textContent === 'Open the playground', 'The button should shrink around its bottom-right corner');
+      await new Promise(resolve => win.setTimeout(resolve, 160));
+      assert(heroPath.toDataURL() === staged, 'Hero advanced after scrolling stopped');
+      scroll.scrollTop = distance * .84;
+      await ready();
+      assert(Math.abs(skip.getBoundingClientRect().right - corner.right) < 1, 'Shortcut should stay anchored');
+      assert(opacity(caption) > 0 && opacity(caption) < 1 && doc.querySelector('#welcome-title').getBoundingClientRect().bottom < 0, 'Caption should follow the opening copy');
+    }
+    scroll.scrollTop = 0;
+    await ready();
+    assert(!welcome.inert && opacity(cube) === 1 && opacity(key) === 0, 'Reverse scroll should restore the hero');
+    assert(Math.abs(skip.getBoundingClientRect().width - corner.width) < 1, 'Reverse scrolling lost the opening scale');
+    frame.width = '360';
+    await ready();
+    await ready();
+    const phone = skip.getBoundingClientRect();
+    assert(phone.left >= 0 && phone.right <= win.innerWidth && phone.height >= 96 &&
+      cue.getBoundingClientRect().top >= phone.bottom && cue.getBoundingClientRect().bottom <= win.innerHeight,
+      'Both opening choices should fit and remain reachable on phones');
+    frame.width = '1000';
+    await ready();
+    doc.querySelector('#welcome-story').click();
+    for (let i = 0; win.getComputedStyle(welcome).visibility !== 'hidden' && i < 60; i++) await ready();
+    assert(win.getComputedStyle(welcome).visibility === 'hidden' && !doc.querySelector('#essay').hidden, 'Story did not open');
+    assert(doc.querySelector('#plot') === plot, 'Story replaced the live plot');
+    scroll.scrollTop = distance / 4;
+    await ready();
+    assert(win.getComputedStyle(welcome).visibility === 'visible', 'Opening was lost after reaching the story');
+    scroll.scrollTop = distance;
+    await ready();
+    assert(Math.abs(skip.getBoundingClientRect().height - 70) < 1 && Math.abs(label.getBoundingClientRect().height - labelHeight) < 1, 'Story shortcut should recover its compact padding and keep the label size');
+    assert(skip.querySelector('kbd').textContent === 'Space', 'The skip shortcut is missing');
+    const space = type => win.dispatchEvent(new win.KeyboardEvent(type, {key: ' ', code: 'Space', cancelable: true}));
+    space('keydown');
+    assert(skip.hasAttribute('data-holding'), 'Holding Space did not begin the skip');
+    space('keyup');
+    assert(!skip.hasAttribute('data-holding') && !doc.querySelector('#essay').hidden, 'Releasing Space did not cancel the skip');
+    space('keydown');
+    for (let i = 0; !doc.querySelector('#essay').hidden && i < 40; i++) await ready();
+    assert(doc.querySelector('#essay').hidden && !doc.querySelector('main').inert, 'Playground unavailable');
+    assert(doc.querySelector('#plot') === plot, 'Playground replaced the live plot');
+    assert(doc.querySelector('input[name="drawing-space"]:checked').value === 'rgb' &&
+      doc.querySelector('#space-title').textContent === 'RGB', 'Skipping the story must open RGB drawing and view');
+    assert(!doc.querySelector('#start-story').hidden, 'Story entry missing in playground');
+    doc.querySelector('#start-story').click();
+    assert(!doc.querySelector('#essay').hidden && doc.querySelector('#essay-scroll').scrollTop === 0, 'Story did not restart');
+    assert(win.location.search === '?view=home' && !welcome.hidden && !welcome.inert &&
+      skip.hasAttribute('data-open') && doc.activeElement === cue, 'Follow the story should restore the splash and its two choices');
+    const reloaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+    frame.src = '../experiments/color-space/playground.html?view=home';
+    await reloaded;
+    const editorDoc = frame.contentDocument;
+    function watchPath(id, width) {
+      const ctx = editorDoc.getElementById(id).getContext('2d');
+      const stroke = ctx.stroke, clear = ctx.clearRect;
+      const colors = [];
+      ctx.clearRect = function(...args) { colors.length = 0; return clear.apply(this, args); };
+      ctx.stroke = function(...args) {
+        if (Math.abs(this.lineWidth - width) < .001) colors.push(this.strokeStyle.toUpperCase());
+        return stroke.apply(this, args);
+      };
+      return colors;
+    }
+    const heroColors = watchPath('hero-foreground', 5.8);
+    const cubeColors = watchPath('play-cube', 5.8 - 3.5 * .82);
+    frame.contentWindow.dispatchEvent(new frame.contentWindow.Event('resize'));
+    for (let i = 0; heroColors.length < 96 && i < 20; i++) await ready();
+    assert(heroColors.length === 96 && cubeColors.join() === heroColors.join(),
+      'The cube preview must project all the same colored segments as the hero');
+    const expected = [24, 48, 72, 96].map(i => heroColors[i - 1]);
+    editorDoc.querySelector('#skip-essay').click();
+    const swatches = [...editorDoc.querySelectorAll('#swatches .value')].map(el => el.textContent);
+    const drawing = key => editorDoc.querySelector('input[name="drawing-space"][value="' + key + '"]');
+    assert(drawing('rgb').checked && editorDoc.querySelector('#space-title').textContent === 'RGB',
+      'Hero shortcut must open RGB drawing and view');
+    assert(swatches.at(-1) === expected.at(-1) && swatches.slice(1, -1).join() !== expected.slice(0, -1).join(),
+      'The clicked curve must keep its last endpoint and resample its middle in RGB');
+    const palette = editorDoc.querySelector('.palette');
+    if (!reduced) {
+      assert(Number(win.getComputedStyle(palette).opacity) === 0, 'Editor controls flashed at the start');
+      for (let i = 0; editorDoc.documentElement.hasAttribute('data-opening') && i < 100; i++) await ready();
+    }
+    assert(Number(win.getComputedStyle(palette).opacity) === 1 && !editorDoc.querySelector('main').inert,
+      'Editor controls did not finish appearing');
+    drawing('hsl').click();
+    const projected = [...editorDoc.querySelectorAll('#swatches .value')].map(el => el.textContent);
+    assert(projected[0] === swatches[0] && projected.slice(1).join() === expected.join(),
+      'Changing the drawing basis back must recover the clicked hero curve and preserve both endpoints');
+    editorDoc.querySelector('#start-story').click();
+    const splash = editorDoc.querySelector('#welcome');
+    assert(!splash.hidden && !splash.inert && splash.parentElement.classList.contains('essay-opening-position') &&
+      Number(win.getComputedStyle(splash).opacity) === 1 && editorDoc.querySelector('#skip-essay').hasAttribute('data-open'),
+      'Returning after the animated cube handoff should restore the live splash');
+    document.querySelector('#results').textContent = 'PASS: shared plot and choice transitions';
+  } catch(error) { document.querySelector('#results').textContent = 'FAIL: ' + error.message; }
+}, {once:true});
+</script>

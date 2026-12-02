@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Hue drag and point labels</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html" width="1000" height="800"></iframe>
+<script type="module">
+import { spaces, fromHex, positionOf, channelGuides } from '../experiments/color-space/model.mjs';
+import { homeCamera, cameraTransform } from '../experiments/color-space/camera.mjs';
+const frame=document.querySelector('iframe');
+frame.addEventListener('load',async()=>{
+ const doc=frame.contentDocument,win=frame.contentWindow,canvas=doc.querySelector('#plot');
+ const ctx=canvas.getContext('2d'), stroke=ctx.stroke, fillText=ctx.fillText;
+ let axes=[], texts=[];
+ ctx.stroke=function(...args){if(this.strokeStyle instanceof win.CanvasGradient) axes.push(this.globalAlpha);return stroke.apply(this,args)};
+ ctx.fillText=function(text,...args){texts.push(text);return fillText.call(this,text,...args)};
+ try{
+  const wait=ms=>new Promise(resolve=>win.setTimeout(resolve,ms));
+  const check=(condition,message)=>{if(!condition)throw Error(message)};
+  await wait(350);
+  doc.querySelector('[aria-label="Edit in HSL"]').click();
+  await wait(650);
+  check(!texts.some(text=>text.includes('Hue · 0')), 'Hue zero badge is still displayed');
+  const w=canvas.clientWidth,h=canvas.clientHeight,rect=canvas.getBoundingClientRect();
+  const view=cameraTransform({...homeCamera(),zoom:.6375},w/2,h/2-(w<600?24:0),Math.min(w/3.65,h/3.35));
+  const rgb=fromHex('#5241C8'),[x,y]=view.project(positionOf(spaces.hsl,rgb));
+  canvas.setPointerCapture=()=>{};canvas.hasPointerCapture=()=>false;
+  const send=(type,px,py)=>canvas.dispatchEvent(new win.PointerEvent(type,{pointerId:1,pointerType:'mouse',button:0,clientX:rect.left+px,clientY:rect.top+py}));
+  texts=[];send('pointermove',x,y);await wait(350);
+  check(!texts.some(text=>/^P[1-4]$/.test(text)),'Point tag appeared on hover');
+  axes=[];send('pointerdown',x,y);await wait(700);
+  check(axes.some(alpha=>Math.abs(alpha-.15)<.01),'Direct drag did not match rail axis opacity');
+  send('pointerup',x,y);await wait(400);
+  const hue=channelGuides(spaces.hsl,rgb,view.project).find(guide=>guide.index===0);
+  check(hue,'Hue handle unavailable');
+  axes=[];send('pointerdown',hue.x,hue.y);send('pointermove',hue.x+hue.dx*.5,hue.y+hue.dy*.5);
+  await wait(700);
+  check(axes.some(alpha=>Math.abs(alpha-.15)<.01),'Hue drag did not dim axes');
+  axes=[];send('pointerup',hue.x+hue.dx*.5,hue.y+hue.dy*.5);await wait(700);
+  check(axes.some(alpha=>alpha===1),'Axes did not return after hue drag');
+  document.querySelector('#results').textContent='PASS: point tags stay hidden and hue dragging fades and restores axes.';
+ }catch(error){document.querySelector('#results').textContent='FAIL: '+error.message;throw error}
+ finally{ctx.stroke=stroke;ctx.fillText=fillText}
+});
+</script>

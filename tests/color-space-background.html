@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Background grain test</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html?test=background-dither" width="800" height="600"></iframe>
+<script type="module">
+  const results = document.querySelector('#results');
+  const frame = document.querySelector('iframe');
+
+  function assert(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  frame.addEventListener('load', async () => {
+    try {
+      const stage = frame.contentDocument.querySelector('.plot-area');
+      const grain = frame.contentWindow.getComputedStyle(stage, '::after');
+      const plot = frame.contentWindow.getComputedStyle(frame.contentDocument.querySelector('#plot'));
+      assert(grain.backgroundImage.includes('grain.svg'), 'Background grain is missing');
+      assert(grain.pointerEvents === 'none', 'Background grain blocks interaction');
+      assert(Number(grain.zIndex) < Number(plot.zIndex), 'Background grain covers the model');
+      assert(grain.mixBlendMode === 'overlay', 'Background grain does not preserve background brightness');
+      const opacity = Number(grain.opacity);
+
+      const image = new Image();
+      image.src = '../experiments/color-space/grain.svg?v=contrast-more';
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 192;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, 192, 192).data;
+      let min = 255;
+      let max = 0;
+      let sum = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const shade = 22 * (1 - opacity) + (2 * 22 * pixels[i] / 255) * opacity;
+        min = Math.min(min, shade);
+        max = Math.max(max, shade);
+        sum += shade;
+      }
+      assert(max - min >= 3, 'Background grain is too faint to dither');
+      assert(Math.abs(sum / (pixels.length / 4) - 22) < 1, `Background grain changed the average brightness: ${sum / (pixels.length / 4)}`);
+      results.textContent = 'PASS: background dithering renders without blocking interaction or changing average brightness.';
+    } catch (error) {
+      results.textContent = `FAIL: ${error.message}`;
+      throw error;
+    }
+  });
+</script>
+</html>

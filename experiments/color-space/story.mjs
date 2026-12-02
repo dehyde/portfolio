@@ -1,0 +1,905 @@
+// Scroll supplies temporary presentation values to the studio's existing renderer.
+import { channelGuides, channelTrack, clamp, editableColor, fromHex, hex, isEditablePosition, lerp, positionOf, spaces, trackValueAt } from './model.mjs?v=no-hue-badge';
+import { guideAt } from './plot.mjs?v=anchored-names';
+import { homeCamera, moveProjectedPoint, setEndpointSlice } from './camera.mjs?v=curve-routes';
+import { createStoryCursor } from './story-cursor.mjs?v=chapter-cursor';
+import { plotCursor, trackCursor } from './interaction-cursor.mjs';
+
+import { bindStoryFinish } from './story-finish.mjs?v=wheel-release';
+
+let storyCursor;
+
+export function reveal(t, start, end) {
+  const u = clamp((t - start) / (end - start));
+  return u * u * (3 - 2 * u);
+}
+
+const namedHues = [
+  { name: 'Blue', hue: 240 },
+  { name: 'Purple', hue: 280 },
+  { name: 'Green', hue: 120 },
+  { name: 'Yellow', hue: 60 },
+];
+
+function namedColorAt(progress, reversed, reduced) {
+  const position = progress * namedHues.length;
+  const slot = Math.min(Math.floor(position), namedHues.length - 1);
+  const color = namedHues[reversed ? namedHues.length - 1 - slot : slot];
+  const phase = position - slot;
+  const fromHero = !reversed && slot === 0;
+  const holdsStart = reversed && slot === 0;
+  const holdsEnd = slot === namedHues.length - 1;
+  const arrival = reduced || holdsStart ? 1 : 1 - (1 - clamp(phase / .36)) ** 3;
+  const labelIn = reduced || holdsStart ? 1 : reveal(phase, .20, .36);
+  const labelOut = reduced || holdsEnd ? 1 : 1 - reveal(phase, .76, .84);
+  const departure = reduced || holdsEnd ? 1 : 1 - reveal(phase, .84, 1);
+  // Blue grows from the folded curve's existing endpoint. Subsequent points
+  // start at zero. Yellow carries its full size into the values chapter.
+  return { ...color, focus: fromHero ? arrival : 1,
+    scale: (fromHero ? 1 : arrival) * departure, labelReveal: labelIn * labelOut };
+}
+
+// Demonstrations live inside the pinned part of their chapter.
+const colorMove = { index: 0, approach: .14, start: .23, end: .88, catchUpMs: 950 };
+const demonstratedMoves = {
+  hue: { ...colorMove, axis: 0 },
+  saturation: { ...colorMove, axis: 1 },
+  lightness: { ...colorMove, axis: 2 },
+  path: { index: 1, start: .29, end: .74 },
+  handles: { index: 2, start: .24, end: .74 },
+};
+
+// Move a preset handle with its endpoint, preserving their relative hue,
+// saturation and lightness. Keep handles away from the HSL poles, where
+// conversion to a displayed black or white would discard their hue.
+function moveHandle(original, handle, endpoint) {
+  const hsl = spaces.hsl;
+  if (hex(original) === hex(endpoint)) return handle;
+  const [h0, s0, l0] = hsl.coords(original);
+  const [h1, s1, l1] = hsl.coords(handle);
+  const [h, s, l] = hsl.coords(endpoint);
+  return hsl.color([((s ? h : h0) + h1 - h0 + 360) % 360,
+    clamp(s + s1 - s0, 0, 100), clamp(l + l1 - l0, 5, 95)]);
+}
+
+function bendControls(pair, targets, firstBend, lastBend) {
+  const hsl = spaces.hsl;
+  const [start, end] = pair.map(rgb => positionOf(hsl, rgb));
+  const handles = targets.map((target, i) => {
+    const bend = i === 0 ? firstBend : lastBend;
+    if (bend === 1) return target;
+    const goal = positionOf(hsl, target);
+    const position = start.map((v, axis) => lerp(lerp(v, end[axis], (i + 1) / 3), goal[axis], bend));
+    return hsl.color(hsl.unproject(position));
+  });
+  return [pair[0], ...handles, pair[1]];
+}
+
+// Interpolate the handles in the same cylinder in which the story draws its curve.
+function routeHandle(endpoint, original, index, route) {
+  if (!route) return original;
+  const space = spaces.hsl;
+  const [hue] = space.coords(endpoint);
+  const high = space.position([hue + (index ? -55 : 55), 84, 84]);
+  const twist = space.position([hue + (index ? 95 : -65), 92, index ? 65 : 15]);
+  const from = route <= 1 ? positionOf(space, original) : high;
+  const to = route <= 1 ? high : twist;
+  return space.color(space.unproject(from.map((v, axis) => lerp(v, to[axis], route <= 1 ? route : route - 1))));
+}
+
+export function startEssay(controls, present, finish, chapterHash, selectPoint) {
+  const cursor = storyCursor ??= createStoryCursor();
+  const panel = document.querySelector('#essay');
+  const scroll = document.querySelector('#essay-scroll');
+  const skip = document.querySelector('#skip-essay');
+  const chapters = [...scroll.querySelectorAll('section')];
+  const chapterIndices = new Map(chapters.map((chapter, i) => [chapter.id, i]));
+  const questionIndex = chapterIndices.get('hypothesis');
+  const cubeCamera = homeCamera();
+  const question = chapters[questionIndex];
+  const phrases = question.querySelectorAll('h2 > span');
+  const questionCopy = question.querySelector('p');
+  let captionStops = [];
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const root = document.documentElement;
+  const main = document.querySelector('main');
+  const canvas = document.querySelector('#plot');
+  const interaction = document.querySelector('#essay-plot');
+  const workbench = main.querySelector('.workbench');
+  const palette = main.querySelector('.palette');
+  const countControls = palette.querySelector('.palette-controls');
+  const pair = [controls[0], controls[3]];
+  const targets = [controls[1], controls[2]];
+  const examples = [pair.slice(), ...[
+    ['#193E42', '#F8C589'], ['#C1A29D', '#B28C88'], ['#21193C', '#AFA2FF'],
+    ['#F0C6A8', '#63364E'], ['#2857C6', '#F4AB43'],
+  ].map(colors => colors.map(fromHex))];
+  let pairChosen = false;
+  let lastPairBeat = -1;
+  let exitProgress = 0, exitFrame = 0;
+  const freeHandles = [null, null, null, null];
+  let activeControls, activeFreeHandles;
+  let drawing, view, dragging, singleColor;
+  let yawOffset = 0, pitchOffset = 0;
+  let selected = null, hoverHandle = null, hoverAxis = null;
+  let manualChapter = null;
+  const customHandles = new Set();
+  let previousBends = [];
+  let editedPair = false;
+  const [hue, sat, light] = spaces.hsl.coords(controls[0]);
+  const events = new AbortController();
+  const options = { signal: events.signal };
+  let pending = 0;
+  let previousProgress = -1;
+  let previousChapter = 0;
+  let moveProgress = 0;
+  let lastDragFrame, grabOffset;
+  const holdDuration = 800;
+  let holdSource;
+  let holdTimer;
+  skip.style.setProperty('--skip-hold-duration', holdDuration + 'ms');
+  main.inert = true;
+  workbench.inert = palette.inert = countControls.inert = true;
+  panel.style.setProperty('--mark-paper', hex(controls[0]));
+  panel.style.setProperty('--mark-ink', hex(controls[3]));
+  panel.hidden = false;
+
+  function enter(direct, openingControls) {
+    cancelSkip();
+    cancelAnimationFrame(exitFrame);
+    if (root.hasAttribute('data-story-exit')) {
+      root.dataset.playgroundArrival = '';
+      setTimeout(() => delete root.dataset.playgroundArrival, 220);
+    }
+    delete root.dataset.storyExit;
+    delete root.dataset.storyRgb;
+    delete root.dataset.storyPair;
+    skip.parentElement.hidden = false;
+    skip.inert = false;
+    events.abort();
+    cancelAnimationFrame(pending);
+    panel.hidden = true;
+    panel.inert = false;
+    cursor.release();
+    interaction.hidden = true;
+    delete root.dataset.guided;
+    main.inert = false;
+    workbench.inert = palette.inert = countControls.inert = false;
+    document.title = 'Color Coordinates Playground';
+    history.replaceState(null, '', direct ? 'playground.html' : 'playground.html?from=story');
+    const finishedControls = previousChapter >= chapterIndices.get('routes') ? activeControls : [pair[0], ...targets, pair[1]];
+    finish(direct, openingControls ?? finishedControls, [...freeHandles],
+      Boolean(openingControls) || editedPair || customHandles.size > 0, view?.camera, Boolean(openingControls));
+    document.querySelector('#plot').focus({ preventScroll: true });
+  }
+
+  function skipToPlayground(openingControls) {
+    enter(true, openingControls);
+  }
+
+  function cancelSkip(source) {
+    if (source !== undefined && holdSource !== source) return;
+    clearTimeout(holdTimer);
+    holdSource = undefined;
+    delete skip.dataset.holding;
+  }
+
+  function startSkip(source) {
+    if (skip.hasAttribute('data-open') || holdSource !== undefined || skip.inert || panel.hidden) return;
+    holdSource = source;
+    skip.dataset.holding = '';
+    holdTimer = setTimeout(() => {
+      if (skip.inert || panel.hidden) cancelSkip();
+      else skipToPlayground();
+    }, holdDuration);
+  }
+
+  function sync() {
+    cancelAnimationFrame(pending);
+    pending = 0;
+    if (panel.hidden) return;
+    // Section offsets also account for wrapped text and browser text zoom.
+    const top = scroll.scrollTop;
+    const nextIndex = chapters.findIndex(chapter => chapter.offsetTop > top + 1);
+    const index = nextIndex < 0 ? chapters.length - 1 : Math.max(0, nextIndex - 1);
+    const chapter = chapters[index];
+    const local = Math.max(0, top - chapter.offsetTop);
+    const frameHeight = chapter.firstElementChild?.offsetHeight ?? scroll.clientHeight;
+    const readingDistance = Math.max(0, frameHeight - scroll.clientHeight);
+    const demonstrationDistance = chapter.offsetHeight - frameHeight;
+    const demonstrationEnd = readingDistance + demonstrationDistance;
+    const scrollBeat = clamp((local - readingDistance) / Math.max(1, demonstrationDistance));
+    const beat = motion.matches ? 1 : scrollBeat;
+    const leaving = clamp((local - demonstrationEnd) / Math.max(1, chapter.offsetHeight - demonstrationEnd));
+    if (top === previousProgress) return;
+    previousProgress = top;
+    if (index === questionIndex || index !== previousChapter) {
+      const progress = motion.matches || index > questionIndex ? 1 : index === questionIndex ? scrollBeat : 0;
+      phrases.forEach((phrase, i) => {
+        const start = (i - 1) * .105 + .035;
+        const amount = i === 0 ? 1 : reveal(progress, start, start + .135);
+        phrase.style.opacity = amount;
+        phrase.style.transform = 'translateY(' + (1 - amount) * .22 + 'em)';
+      });
+      questionCopy.style.opacity = reveal(progress, .75, .85);
+    }
+    const questionFocus = index === questionIndex ? 1 - reveal(leaving, .05, .9)
+      : index === questionIndex - 1 ? reveal(leaving, .15, .9) : 0;
+    canvas.style.setProperty('--question-blur', questionFocus ? `blur(${3 * questionFocus}px)` : 'none');
+    const band = scroll.clientHeight;
+    for (const { frame, start, end, height } of captionStops) {
+      const distance = top < start ? start - top : top > end ? end - top : 0;
+      const u = Math.min(1, Math.abs(distance) / band);
+      // Drive the whole caption from one position, including the pinned interval.
+      const travel = motion.matches ? distance : distance * u * u * (3 - 2 * u);
+      const y = clamp(travel, -height, height);
+      const placement = '0 ' + y + 'px';
+      if (frame.style.translate !== placement) frame.style.translate = placement;
+    }
+
+    if (index !== previousChapter && !dragging) {
+      manualChapter = null;
+      selected = hoverHandle = hoverAxis = null;
+    }
+    const manual = dragging || manualChapter === index;
+    const move = demonstratedMoves[chapter.id];
+    let demo = null;
+    if (move) {
+      const wanted = clamp((beat - move.start) / (move.end - move.start));
+      if (index !== previousChapter) {
+        moveProgress = index < previousChapter ? 1 : 0;
+        lastDragFrame = undefined;
+      }
+      const pendingMove = moveProgress !== wanted;
+      if (!motion.matches && !manual && (pendingMove || (beat >= (move.approach ?? .07) && beat < .9))) {
+        const arrived = cursor.hasArrived(chapter.id);
+        demo = {
+          id: chapter.id, index: move.index, axis: move.axis,
+          hovering: beat >= move.start - .06 || pendingMove,
+          pressed: (beat >= move.start && beat < move.end) || pendingMove,
+        };
+        if (!cursor.hasMouse()) {
+          if (!cursor.awaitingReentry()) moveProgress = wanted;
+          lastDragFrame = undefined;
+        } else if (arrived) {
+          const now = performance.now();
+          // Bound catch-up after a fast scroll or a suspended frame.
+          const step = Math.min(50, now - (lastDragFrame ?? now)) / (move.catchUpMs ?? 320);
+          moveProgress += clamp(wanted - moveProgress, -step, step);
+          lastDragFrame = now;
+          if (pendingMove) redraw();
+        } else {
+          lastDragFrame = undefined;
+        }
+      } else {
+        if (!manual) moveProgress = wanted;
+        lastDragFrame = undefined;
+      }
+    }
+    previousChapter = index;
+
+    function dragAmount(id) {
+      const step = chapterIndices.get(id);
+      return index === step ? reveal(moveProgress, 0, 1) : Number(index > step);
+    }
+    function demonstrate(id, start, end) {
+      const step = chapterIndices.get(id);
+      return index > step ? 1 : index === step ? reveal(beat, start, end) : 0;
+    }
+    function prepare(id) {
+      const step = chapterIndices.get(id);
+      if (index >= step) return 1;
+      return !motion.matches && index === step - 1 ? reveal(leaving, .12, .9) : 0;
+    }
+
+    const naming = chapter.id === 'begin';
+    const numbering = chapter.id === 'values';
+    const named = namedColorAt(naming || numbering ? scrollBeat : 1, !naming, motion.matches);
+    const labelRoll = numbering ? (motion.matches ? 1 : reveal(scrollBeat, 0, .085)) : 1;
+    const ring = demonstrate('hue', .02, .12);
+    const depth = prepare('lightness');
+    const showPair = prepare('pair');
+    const pairChapter = chapterIndices.get('pair');
+    const pairBeat = index < pairChapter ? 0 : index === pairChapter ? scrollBeat : 1;
+    if (!pairChosen && lastPairBeat !== pairBeat) {
+      lastPairBeat = pairBeat;
+      const place = pairBeat * (examples.length - 1);
+      const first = Math.floor(place), second = Math.min(examples.length - 1, first + 1);
+      const mix = motion.matches ? Number(place % 1 >= .7) : reveal(place % 1, .46, .95);
+      for (let i = 0; i < pair.length; i++) {
+        setPairColor(i, examples[first][i].map((v, channel) => lerp(v, examples[second][i][channel], mix)));
+      }
+    }
+    const path = demonstrate('linear', .23, .62);
+    const firstBend = dragAmount('path');
+    const lastBend = dragAmount('handles');
+    const handles = chapter.id === 'path' && moveProgress > 0 ? 1 : demonstrate('path', .16, .29);
+    const onDisk = index >= chapterIndices.get('saturation');
+    const grid = demonstrate('saturation', .04, .22);
+    const routesChapter = chapterIndices.get('routes');
+    const routeBeat = index < routesChapter ? 0 : index === routesChapter ? scrollBeat : 1;
+    const step = (start, end) => motion.matches ? Number(routeBeat >= end) : reveal(routeBeat, start, end);
+    const route = step(.26, .40) + step(.59, .73);
+    // Turn after each path settles, holding the viewpoint during the next bend.
+    const firstTurn = motion.matches ? 0 : step(.045, .235);
+    const secondTurn = motion.matches ? 0 : step(.405, .58);
+    const lastTurn = motion.matches ? 0 : step(.735, .955);
+    const routeYaw = .78 * firstTurn - 1.28 * secondTurn + 1.01 * lastTurn;
+    const routePitch = -.44 * firstTurn + .82 * secondTurn - .61 * lastTurn;
+    const controlsVisible = handles > 0;
+    if (previousBends[0] !== firstBend || previousBends[1] !== lastBend || previousBends[2] !== controlsVisible || previousBends[3] !== route) {
+      const routeTargets = targets.map((target, i) => customHandles.has(i) ? target : routeHandle(pair[i], target, i, route));
+      activeControls = bendControls(pair, routeTargets,
+        customHandles.has(0) && handles > 0 ? 1 : firstBend,
+        customHandles.has(1) && handles > 0 ? 1 : lastBend);
+      activeFreeHandles = controlsVisible ? [...freeHandles] : [null, null, null, null];
+      previousBends = [firstBend, lastBend, controlsVisible, route];
+    }
+    const hueTurn = dragAmount('hue');
+    const inward = dragAmount('saturation');
+    const lift = dragAmount('lightness');
+    const rise = Math.sin(2 * Math.PI * lift);
+    const sideView = motion.matches ? 0 : reveal(lift, 0, .24) * (1 - reveal(lift, .74, 1));
+    const coords = [lerp(named.hue + hueTurn * 360, hue + 360, depth), 100 * (1 - inward) + sat * depth, 50 + rise * 28 + (light - 50) * depth];
+    const single = spaces.hsl.color(coords);
+    const marker = single.map((v, i) => lerp(v, pair[0][i], showPair));
+    let readout = naming ? named.name
+      : !grid ? 'Hue ' + (Math.round(coords[0]) % 360)
+      : !depth ? (inward === 1 ? 'Gray · 0% saturation' : 'S ' + Math.round(coords[1]) + '%')
+      : !showPair ? 'L ' + Math.round(coords[2]) + '%' : '';
+    const volumeInteractive = depth > 0.65;
+    if (singleColor && showPair < 1 && onDisk) {
+      const chosen = [...singleColor];
+      if (!manual && chapter.id === 'saturation') chosen[1] *= 1 - inward;
+      if (!volumeInteractive) chosen[2] = 50;
+      else if (!manual && chapter.id === 'lightness') chosen[2] = clamp(chosen[2] + rise * 28, 0, 100);
+      const rgb = spaces.hsl.color(chosen);
+      const blend = selected === 0 ? 0 : showPair;
+      rgb.forEach((value, i) => { marker[i] = lerp(value, pair[0][i], blend); });
+      if (readout) readout = volumeInteractive ? 'L ' + Math.round(chosen[2]) + '%' : 'S ' + Math.round(chosen[1]) + '%';
+    }
+    const cubeFocus = prepare('rgb-red');
+    const rgbChapter = cubeFocus === 1;
+    const finalChapter = chapter.id === 'studio';
+    const endpointReveal = demonstrate('rgb-pair', .10, .31);
+    const rgbPath = demonstrate('rgb-pair', .41, .81);
+    const paletteCount = demonstrate('handles', .72, .8) === 1 && lastBend === 1 ? 5 : demonstrate('linear', .61, .69) === 1 ? 3 : 2;
+    const modelReveal = rgbChapter ? endpointReveal : 1 - cubeFocus;
+    const axisReveal = rgbChapter ? 1 : modelReveal;
+    const curveReveal = rgbChapter ? rgbPath : 1 - cubeFocus;
+    const cubeConstruction = rgbChapter && endpointReveal < 1 ? {
+      channels: ['rgb-red', 'rgb-green', 'rgb-blue'].map(id => demonstrate(id, .10, .82)),
+      opacity: 1 - endpointReveal,
+    } : null;
+    root.toggleAttribute('data-story-rgb', finalChapter);
+    root.toggleAttribute('data-story-pair', chapter.id === 'pair');
+    skip.inert = finalChapter;
+    skip.parentElement.hidden = finalChapter;
+    const unlock = reveal(exitProgress, .14, .93);
+    root.style.setProperty('--studio-reveal', String(unlock));
+    root.style.setProperty('--guide-plot-height', lerp(chapter.id === 'pair' ? 36 : rgbChapter ? 46 : 60, 100, unlock) + '%');
+    root.style.setProperty('--guide-plot-top', (5 * (1 - unlock)) + '%');
+    main.inert = showPair < 1 || Boolean(exitFrame);
+    palette.inert = main.inert;
+    root.style.setProperty('--show-palette', String(showPair));
+    if (selected !== null && ((!volumeInteractive && !(chapter.id === 'saturation' && dragging?.axis?.index === 1)) ||
+      (selected === 3 && showPair < 1) ||
+      (selected > 0 && selected < 3 && handles < 1))) {
+      selected = hoverAxis = null;
+      if (dragging?.axis) {
+        const { pointer } = dragging;
+        dragging = null;
+        if (interaction.hasPointerCapture(pointer)) interaction.releasePointerCapture(pointer);
+      }
+    }
+    if (motion.matches) cursor.release();
+    const touchingPoint = demo && cursor.hasArrived(demo.id);
+    const stillAxis = motion.matches && !manual && ['saturation', 'lightness'].includes(chapter.id)
+      ? move.axis : null;
+    const guideAxis = demo?.axis ?? stillAxis;
+    const guiding = touchingPoint || ((demo?.axis === 1 || demo?.axis === 2) && !cursor.hasMouse() && !cursor.awaitingReentry());
+    // Gray loses its hue on conversion to RGB. Keep the demonstrated radius at the center.
+    const guideCoords = guideAxis === 1 ? [singleColor?.[0] ?? coords[0], ...spaces.hsl.coords(marker).slice(1)] : undefined;
+    const simulatedPress = guiding && demo.pressed
+      ? { hit: { i: demo.index }, axis: guideAxis == null ? null : { index: guideAxis } }
+      : null;
+    const pointDrag = dragging ?? simulatedPress;
+    view = {
+      space: rgbChapter ? 'rgb' : 'hsl', unlock,
+      camera: {
+        yaw: lerp(lerp(-1.2, spaces.hsl.camera.yaw, depth) + routeYaw, cubeCamera.yaw, cubeFocus) + yawOffset * depth,
+        pitch: clamp(lerp(lerp(Math.PI/2, spaces.hsl.camera.pitch, depth) - .48 * sideView + routePitch, cubeCamera.pitch, cubeFocus) + pitchOffset * depth, -1.5, Math.PI/2),
+        roll: -.17 * sideView,
+      },
+      zoomFactor: lerp(1.65, 1, depth) * lerp(1, .74, questionFocus),
+      count: rgbChapter && rgbPath < 1 ? 2 : paletteCount,
+      marker, markerOpacity: modelReveal, markerScale: named.scale, markerFocus: named.focus * (1 - ring),
+      showingColorName: naming, labelReveal: named.labelReveal,
+      outgoingLabel: labelRoll < 1 ? named.name : null, labelRoll,
+      readout: guideAxis != null || chapter.id === 'hue' || (selected === null && !pointDrag?.axis) ? readout : '',
+      pair: showPair * modelReveal, path: path * curveReveal, handles: handles * curveReveal, controls: activeControls, freeHandles: activeFreeHandles,
+      cubeConstruction, volume: depth, referenceOpacity: modelReveal * grid * lerp(1, .35, questionFocus),
+      axisOpacity: axisReveal * ring * lerp(1, .23, questionFocus),
+      axisMode: depth ? 'all' : 'hue',
+      labelOpacity: axisReveal * depth * (1 - questionFocus),
+      interactive: onDisk && grid > 0 && (rgbChapter || modelReveal === 1), volumeInteractive, editEndpoint, demo,
+      selected: guideAxis != null ? 0 : selected,
+      guideAxis, guideCoords,
+      hoverAxis: (guiding || stillAxis !== null) && guideAxis != null ? guideAxis : hoverAxis,
+      hoverHandle: hoverHandle ?? (touchingPoint && demo.hovering && guideAxis == null ? demo.index : null),
+      pointDrag,
+    };
+    present(view);
+  }
+
+  function schedule() {
+    if (!pending) pending = requestAnimationFrame(sync);
+  }
+  function takeControl() {
+    manualChapter = previousChapter;
+    lastDragFrame = undefined;
+    cursor.release();
+  }
+
+  function setPairColor(index, rgb) {
+    if (rgb.every((value, channel) => Math.abs(value - pair[index][channel]) < 1e-8)) return;
+    pair[index] = rgb;
+    if (!customHandles.has(index)) targets[index] = moveHandle(controls[index * 3], controls[index + 1], rgb);
+    editedPair = pair.some((color, i) => color.some((value, channel) => Math.abs(value - controls[i * 3][channel]) >= 1e-8));
+    panel.style.setProperty(index === 0 ? '--mark-paper' : '--mark-ink', hex(rgb));
+    previousBends = [];
+  }
+
+  function editEndpoint(index, rgb) {
+    takeControl();
+    pairChosen = true;
+    setPairColor(index, rgb);
+    previousProgress = -1;
+    sync();
+  }
+
+  function redraw() {
+    previousProgress = -1;
+    schedule();
+  }
+
+  function locate(event) {
+    const rect = canvas.getBoundingClientRect();
+    return [event.clientX - rect.left, event.clientY - rect.top];
+  }
+
+  function handleAt(x, y, radius) {
+    return drawing.handles.findLast(handle =>
+      (handle.i === 0 ? view.markerOpacity === 1 : handle.i === 3 ? view.pair === 1 : view.handles === 1) &&
+      Math.hypot(x - handle.x, y - handle.y) < radius);
+  }
+
+  function targetAt(x, y, touch, guides = drawing.guides) {
+    const hit = handleAt(x, y, touch ? 22 : 13);
+    const axis = guideAt(x, y, touch, guides);
+    const useAxis = axis && (!hit || Math.hypot(x - axis.x, y - axis.y) < Math.hypot(x - hit.x, y - hit.y));
+    return useAxis ? { axis, hit: null } : { axis: null, hit };
+  }
+
+  const isEndpoint = index => index === 0 || index === 3;
+
+  function coordsAt(index) {
+    const space = spaces[view.space];
+    const native = view.freeHandles[index];
+    if (native?.space === view.space) return space.unproject(native.position);
+    return space.coords(index === 0 ? view.marker : view.controls[index]);
+  }
+
+  function updateSlice(held) {
+    if (!view?.volumeInteractive || !dragging?.hit || dragging.axis ||
+      !isEndpoint(dragging.hit.i) || held === Boolean(dragging.slice)) return;
+    setEndpointSlice(dragging, spaces[view.space].position(coordsAt(dragging.hit.i)), drawing.frontDepth, held);
+    redraw();
+  }
+
+  function moveColor(handle, x, y, transform, drag) {
+    const space = spaces[view.space];
+    const endpoint = isEndpoint(handle.i);
+    const position = view.volumeInteractive && drag
+      ? moveProjectedPoint(drag, space, [x, y], endpoint)
+      : transform.atDepth(x, y, handle.z);
+    if (!view.volumeInteractive) position[1] = 0;
+    setColor(handle.i, space.unproject(position), endpoint ? null : position);
+  }
+
+  function setColor(index, coords, position = null) {
+    if (view.pair < 1) {
+      singleColor = [coords[0], clamp(coords[1], 0, 100), clamp(coords[2], 0, 100)];
+    } else if (isEndpoint(index)) {
+      editEndpoint(index === 0 ? 0 : 1, editableColor(spaces[view.space], coords).rgb);
+    } else {
+      targets[index - 1] = editableColor(spaces[view.space], coords).rgb;
+      freeHandles[index] = position && !isEditablePosition(spaces[view.space], position) ? { space: view.space, position } : null;
+      customHandles.add(index - 1);
+      previousBends = [];
+    }
+    redraw();
+  }
+
+  function turn(dx, dy) {
+    yawOffset += dx * .009;
+    pitchOffset = clamp(pitchOffset + dy * .009, -2, .8);
+    redraw();
+  }
+
+  interaction.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || dragging || !drawing || !view.interactive) return;
+    const [x, y] = locate(event);
+    takeControl();
+    const { hit, axis } = targetAt(x, y, event.pointerType === 'touch');
+    const handle = axis ? drawing.handles.find(item => item.i === view.selected)
+      : hit ?? (!view.volumeInteractive ? drawing.handles.find(item => item.i === 0) : null);
+    interaction.setPointerCapture(event.pointerId);
+    interaction.dataset.pointerFocus = '';
+    interaction.focus({ preventScroll: true });
+    dragging = {
+      pointer: event.pointerId,
+      hit: hit || axis || !handle ? handle : { ...handle, x, y },
+      last: [x, y], origin: [x, y], moved: false,
+      transform: drawing.transform, depth: handle?.z, projectBoundary: drawing.projectBoundary,
+      before: {
+        pair: [...pair], targets: [...targets], freeHandles: [...freeHandles],
+        customHandles: [...customHandles], singleColor, editedPair, pairChosen, yawOffset, pitchOffset,
+      },
+    };
+    if (handle && (view.volumeInteractive || axis)) {
+      if (handle.i === 0 && view.pair < 1) singleColor = spaces[view.space].coords(view.marker);
+      selected = handle.i;
+      if (view.pair === 1) selectPoint(handle.i);
+    }
+    if (axis) {
+      dragging.axis = axis;
+      dragging.coords = view.guideCoords ?? coordsAt(handle.i);
+      dragging.value = dragging.coords[axis.index];
+      dragging.track = channelTrack(spaces[view.space], dragging.coords, axis.index, drawing.transform.project, !isEndpoint(handle.i));
+    } else if (!hit && handle) {
+      moveColor(handle, x, y, drawing.transform);
+    }
+    updateSlice(event.shiftKey);
+    hoverHandle = hoverAxis = null;
+    interaction.style.setProperty('--plot-cursor', plotCursor(handle, axis, 'grabbing'));
+    redraw();
+  }, options);
+  interaction.addEventListener('pointermove', event => {
+    if (!drawing || !view.interactive) return;
+    const [x, y] = locate(event);
+    if (!dragging) {
+      const { hit, axis } = targetAt(x, y, false);
+      interaction.style.setProperty('--plot-cursor', plotCursor(hit, axis, view.volumeInteractive ? 'grab' : 'crosshair'));
+      const nextHandle = hit?.i ?? null;
+      const nextAxis = axis?.index ?? null;
+      if (nextHandle !== hoverHandle || nextAxis !== hoverAxis) {
+        hoverHandle = nextHandle;
+        hoverAxis = nextAxis;
+        redraw();
+      }
+      return;
+    }
+    if (dragging.pointer !== event.pointerId) return;
+    updateSlice(event.shiftKey);
+    const { hit, axis, transform, origin, last } = dragging;
+    if (!dragging.moved && Math.hypot(x - origin[0], y - origin[1]) < (hit ? 1 : 3)) return;
+    dragging.moved = true;
+    const target = hit ? [hit.x + x - origin[0], hit.y + y - origin[1]] : null;
+    if (axis) {
+      const index = axis.index;
+      const coords = [...dragging.coords];
+      dragging.value = trackValueAt(dragging.track, target,
+        dragging.value, spaces[view.space].channels[index]);
+      coords[index] = dragging.value;
+      interaction.style.setProperty('--plot-cursor', trackCursor(dragging.track, dragging.value));
+      setColor(hit.i, coords, dragging.track.free ? spaces[view.space].position(coords) : null);
+    } else if (hit) {
+      moveColor(hit, ...target, transform, dragging);
+    } else {
+      turn(x - last[0], y - last[1]);
+    }
+    dragging.last = [x, y];
+  }, options);
+
+  function cancelDrag() {
+    const { before, pointer } = dragging;
+    dragging = null;
+    if (interaction.hasPointerCapture(pointer)) interaction.releasePointerCapture(pointer);
+    pair.splice(0, pair.length, ...before.pair);
+    targets.splice(0, targets.length, ...before.targets);
+    freeHandles.splice(0, freeHandles.length, ...before.freeHandles);
+    customHandles.clear();
+    for (const index of before.customHandles) customHandles.add(index);
+    ({ singleColor, editedPair, pairChosen, yawOffset, pitchOffset } = before);
+    panel.style.setProperty('--mark-paper', hex(pair[0]));
+    panel.style.setProperty('--mark-ink', hex(pair[1]));
+    previousBends = [];
+    hoverHandle = hoverAxis = null;
+    interaction.style.setProperty('--plot-cursor', view.volumeInteractive ? 'grab' : 'crosshair');
+    redraw();
+  }
+
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave']) {
+    interaction.addEventListener(name, event => {
+      if (name === 'pointerleave' && dragging) return;
+      if (!dragging && name !== 'pointerleave') return;
+      if (dragging && event.pointerId !== dragging.pointer) return;
+      if (name === 'pointercancel' || name === 'lostpointercapture') return cancelDrag();
+      if (name === 'pointerup' && dragging && !dragging.hit && !dragging.moved) selected = null;
+      dragging = null;
+      hoverHandle = hoverAxis = null;
+      const background = view.volumeInteractive ? 'grab' : 'crosshair';
+      if (name === 'pointerup' && event.pointerType !== 'touch' && drawing) {
+        const color = selected === 0 ? view.marker : view.controls[selected];
+        const guides = color ? channelGuides(spaces[view.space], color, drawing.transform.project, coordsAt(selected)) : [];
+        const { hit, axis } = targetAt(...locate(event), false, guides);
+        hoverHandle = hit?.i ?? null;
+        hoverAxis = axis?.index ?? null;
+        interaction.style.setProperty('--plot-cursor', plotCursor(hit, axis, background));
+      } else {
+        interaction.style.setProperty('--plot-cursor', background);
+      }
+      redraw();
+    }, options);
+  }
+  interaction.addEventListener('blur', () => { delete interaction.dataset.pointerFocus; }, options);
+  interaction.addEventListener('keydown', event => {
+    delete interaction.dataset.pointerFocus;
+    const directions = { ArrowLeft: [-7, 0], ArrowRight: [7, 0], ArrowUp: [0, -7], ArrowDown: [0, 7] };
+    if (event.key === 'Escape' && dragging) {
+      event.preventDefault();
+      return cancelDrag();
+    }
+    if (event.key === 'Escape' && selected !== null) {
+      selected = hoverHandle = hoverAxis = null;
+      redraw();
+      return;
+    }
+    const delta = directions[event.key];
+    if (!delta || !drawing) return;
+    event.preventDefault();
+    takeControl();
+    const [dx, dy] = delta;
+    if (view.volumeInteractive && (event.shiftKey || view.markerOpacity < 1)) turn(dx, dy);
+    else {
+      const handle = drawing.handles.find(item => item.i === (selected ?? 0));
+      moveColor(handle, handle.x + dx, handle.y + dy, drawing.transform);
+    }
+  }, options);
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Shift') updateSlice(true);
+  }, options);
+  window.addEventListener('keyup', event => {
+    if (event.key === 'Shift') updateSlice(false);
+  }, options);
+  function scrollFromOverlay(event) {
+    if (event.ctrlKey) return;
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? scroll.clientHeight : 1;
+    if (!dragging) scroll.scrollTop += event.deltaY * unit;
+  }
+  // Only an active plot drag needs to intercept wheel input.
+  function holdScroll(event) {
+    if (dragging && !event.ctrlKey) event.preventDefault();
+  }
+  interaction.addEventListener('gotpointercapture', () => {
+    interaction.addEventListener('wheel', holdScroll, { ...options, passive: false });
+  }, options);
+  interaction.addEventListener('lostpointercapture', () => {
+    interaction.removeEventListener('wheel', holdScroll);
+  }, options);
+  skip.addEventListener('wheel', scrollFromOverlay, { ...options, passive: false });
+
+  function cursorTarget(demo) {
+    const handle = drawing.handles.find(item => item.i === demo.index);
+    // Read the projected handle once per plot render. Only the canvas bounds
+    // need to be sampled again as the opening animation moves the whole plot.
+    const project = drawing.transform.project;
+    const guide = demo.axis == null ? null : drawing.guides.find(item => item.index === demo.axis)
+      ?? channelGuides(spaces.hsl, view.marker, project, view.guideCoords).find(item => item.index === demo.axis);
+    let { x, y } = guide ?? handle;
+    if ((demo.axis === 1 || demo.axis === 2) && guide) {
+      // Resting handles can switch sides halfway along a rail. Keep the grab offset during the drag.
+      if (!view.pointDrag || grabOffset?.axis !== demo.axis) grabOffset = { axis: demo.axis, amount: guide.amount };
+      const coords = [...(view.guideCoords ?? spaces.hsl.coords(view.marker))];
+      coords[demo.axis] += grabOffset.amount;
+      [x, y] = project(spaces.hsl.position(coords));
+    }
+    return {
+      shape: plotCursor(handle, guide),
+      id: demo.id,
+      point() {
+        const rect = canvas.getBoundingClientRect();
+        return [rect.left + x * rect.width / canvas.clientWidth, rect.top + y * rect.height / canvas.clientHeight];
+      },
+      onContactChange: redraw,
+    };
+  }
+
+  function sizeTextFrames() {
+    if (panel.hidden) return;
+    scroll.style.setProperty('--caption-width', scroll.clientWidth + 'px');
+    scroll.dataset.captionLayout = '';
+    const viewport = scroll.clientHeight;
+    const sizes = chapters.map(chapter => {
+      const frame = chapter.firstElementChild;
+      const height = frame.offsetHeight;
+      return { chapter, frame, height, reading: Math.max(0, height - viewport) };
+    });
+    for (const { chapter, frame, height, reading } of sizes) {
+      chapter.style.setProperty('--caption-height', height + 'px');
+      frame.style.top = -reading + 'px';
+    }
+    captionStops = sizes.map(({ chapter, frame, height, reading }) => ({
+      frame, height, start: chapter.offsetTop + reading,
+      end: chapter.offsetTop + chapter.offsetHeight - viewport,
+    }));
+    redraw();
+  }
+
+  scroll.addEventListener('focusin', event => {
+    if (!event.target.matches('a, button, input, select, textarea')) return;
+    const chapter = event.target.closest('section');
+    if (!chapter) return;
+    const rect = event.target.getBoundingClientRect();
+    if (rect.bottom <= 0 || rect.top >= scroll.clientHeight) scroll.scrollTop = chapter.offsetTop;
+  }, options);
+  const reminder = document.querySelector('#story-scroll-reminder');
+  let idleTimer;
+  function clearReminder() {
+    clearTimeout(idleTimer);
+    delete reminder.dataset.visible;
+  }
+  function armReminder(event) {
+    clearTimeout(idleTimer);
+    if (reminder.hasAttribute('data-visible') || document.hidden || event?.buttons) return;
+    idleTimer = setTimeout(() => {
+      if (!dragging && holdSource === undefined && !panel.hidden && !panel.inert &&
+          !root.hasAttribute('data-entry-scroll') && !root.hasAttribute('data-welcome') &&
+          scroll.scrollTop < scroll.scrollHeight - scroll.clientHeight - 1) reminder.dataset.visible = '';
+    }, 5000);
+  }
+  for (const type of ['pointermove', 'pointerdown', 'pointerup', 'pointercancel', 'keydown', 'focus']) {
+    window.addEventListener(type, armReminder, options);
+  }
+  window.addEventListener('blur', clearReminder, options);
+  document.addEventListener('visibilitychange', () => document.hidden ? clearReminder() : armReminder(), options);
+  scroll.addEventListener('scroll', () => {
+    clearReminder();
+    armReminder();
+  }, { ...options, passive: true });
+  events.signal.addEventListener('abort', clearReminder, { once: true });
+  armReminder();
+  scroll.addEventListener('scroll', schedule, { ...options, passive: true });
+  const textResize = new ResizeObserver(sizeTextFrames);
+  for (const chapter of chapters) textResize.observe(chapter.firstElementChild);
+  events.signal.addEventListener('abort', () => textResize.disconnect(), { once: true });
+  window.addEventListener('resize', sizeTextFrames, options);
+  motion.addEventListener('change', redraw, options);
+  document.fonts.ready.then(() => {
+    if (!events.signal.aborted) sizeTextFrames();
+  });
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      cancelSkip();
+      if (root.hasAttribute('data-story-cursor')) {
+        event.preventDefault();
+        takeControl();
+        redraw();
+      }
+      return;
+    }
+    if (event.key !== ' ' && event.code !== 'Space') return;
+    if (skip.hasAttribute('data-open') || skip.inert || panel.hidden || event.isComposing || event.metaKey || event.ctrlKey || event.altKey ||
+        event.target.closest?.('input, select, textarea, [contenteditable]')) return;
+    event.preventDefault();
+    if (!event.repeat) startSkip('space');
+  }, options);
+  window.addEventListener('keyup', event => {
+    if (event.key === ' ' || event.code === 'Space') cancelSkip('space');
+  }, options);
+  function interruptInput() {
+    cancelSkip();
+    if (dragging) cancelDrag();
+  }
+  window.addEventListener('blur', interruptInput, options);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) interruptInput();
+  }, options);
+  skip.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || skip.hasAttribute('data-open')) return;
+    skip.setPointerCapture(event.pointerId);
+    startSkip(event.pointerId);
+  }, options);
+  skip.addEventListener('pointermove', event => {
+    const bounds = skip.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom) cancelSkip(event.pointerId);
+  }, options);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    skip.addEventListener(type, event => cancelSkip(event.pointerId), options);
+  }
+  skip.addEventListener('contextmenu', event => event.preventDefault(), options);
+  // Keyboard and assistive-technology activation also works from the focused control.
+  skip.addEventListener('click', event => {
+    if (event.detail === 0 && !skip.hasAttribute('data-open')) skipToPlayground();
+  }, options);
+  function finishStory() {
+    if (exitFrame || panel.hidden) return;
+    clearReminder();
+    if (motion.matches) return enter(false);
+    const swatches = palette.querySelector('#swatches');
+    const initialTop = swatches.getBoundingClientRect().top;
+    root.style.setProperty('--caption-exit', 0);
+    root.style.setProperty('--tool-entry', 0);
+    root.style.setProperty('--swatch-offset', '0px');
+    root.dataset.storyExit = '';
+    const swatchOffset = initialTop - swatches.getBoundingClientRect().top;
+    root.style.setProperty('--swatch-offset', swatchOffset + 'px');
+    panel.inert = true;
+    const start = performance.now();
+    function advance(now) {
+      exitProgress = clamp((now - start) / 610);
+      root.style.setProperty('--caption-exit', reveal(exitProgress, 0, .45));
+      root.style.setProperty('--tool-entry', reveal(exitProgress, .36, 1));
+      root.style.setProperty('--swatch-offset', swatchOffset * (1 - reveal(exitProgress, .14, .93)) + 'px');
+      previousProgress = -1;
+      sync();
+      if (exitProgress < 1) exitFrame = requestAnimationFrame(advance);
+      else enter(false);
+    }
+    exitFrame = requestAnimationFrame(advance);
+  }
+  bindStoryFinish(scroll, document.querySelector('#finish-story'), holdDuration, finishStory,
+    () => panel.hidden || panel.inert || Boolean(exitFrame || dragging?.hit), events.signal);
+  scroll.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#"]');
+    const chapter = link && chapters[chapterIndices.get(link.hash.slice(1))];
+    if (!chapter || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    history.pushState(null, '', link.hash);
+    const heading = chapter.querySelector('h2');
+    if (event.detail === 0 && heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+    scroll.scrollTo({ top: chapter.offsetTop, behavior: motion.matches ? 'instant' : 'smooth' });
+  }, options);
+  window.addEventListener('popstate', () => {
+    const chapter = chapters[chapterIndices.get(location.hash.slice(1)) ?? 0];
+    if (chapter) scroll.scrollTo({ top: chapter.offsetTop, behavior: 'instant' });
+  }, options);
+
+  // A direct chapter link opens at its starting state.
+  const anchor = chapters.find(chapter => '#' + chapter.id === chapterHash);
+  scroll.scrollTop = anchor?.offsetTop ?? 0;
+  sizeTextFrames();
+  sync();
+  return { positionPlot, sizeTextFrames, skipToPlayground, cancelSkip };
+
+  function positionPlot(layout) {
+    drawing = layout;
+    const demo = manualChapter === previousChapter || dragging ? null : view?.demo;
+    const handle = demo && !panel.hidden ? layout?.handles.find(handle => handle.i === demo.index) : null;
+    if (!handle || !view.pointDrag) grabOffset = undefined;
+    cursor.update(handle ? cursorTarget(demo) : null);
+    interaction.hidden = !view?.interactive || !layout;
+    if (interaction.hidden) return;
+    const rect = canvas.getBoundingClientRect();
+    const [cx, cy] = layout.transform.project([0, 0, 0]);
+    const [px, py] = layout.transform.project([1, 0, 0]);
+    const [zx, zy] = layout.transform.project([0, 0, 1]);
+    const halfWidth = Math.hypot(px - cx, zx - cx) + 24;
+    const halfHeight = Math.hypot(py - cy, zy - cy) + (view.volume ? halfWidth * view.volume : 24);
+    const narrow = innerWidth <= 760;
+    const left = Math.max(rect.left + cx - halfWidth, narrow ? 0 : Math.min(innerWidth * .24, 340) + Math.max(22, innerWidth * .03));
+    const top = Math.max(65, rect.top + cy - halfHeight);
+    const bottom = Math.min(rect.top + cy + halfHeight, innerHeight * (narrow ? (root.hasAttribute('data-story-pair') ? .39 : .54) : .8));
+    Object.assign(interaction.style, {
+      left: left + 'px', top: top + 'px',
+      width: Math.max(0, Math.min(innerWidth, rect.left + cx + halfWidth) - left) + 'px',
+      height: Math.max(0, bottom - top) + 'px',
+    });
+  }
+}

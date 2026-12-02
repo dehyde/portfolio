@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gamut banner test</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html?test=gamut-banner" width="1200" height="800"></iframe>
+<script type="module">
+import { spaces, fromHex, positionOf } from '../experiments/color-space/model.mjs';
+import { cameraTransform } from '../experiments/color-space/camera.mjs';
+const frame = document.querySelector('iframe');
+frame.addEventListener('load', async () => {
+  const results = document.querySelector('#results');
+  try {
+    const doc = frame.contentDocument, win = frame.contentWindow;
+    const next = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+    await next();
+    const area = doc.querySelector('#notifications');
+    const hand = area.querySelector('.notice-hand');
+    const reduced = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (area.getClientRects().length || !hand || hand.getAttribute('aria-hidden') !== 'true') throw new Error('Empty banner or decorative hand is exposed');
+    const plot = doc.querySelector('#plot');
+    plot.setPointerCapture = () => {};
+    plot.hasPointerCapture = () => false;
+    const width = plot.clientWidth, height = plot.clientHeight, rect = plot.getBoundingClientRect();
+    const transform = cameraTransform({yaw: -0.62, pitch: 0.34, zoom: 0.6375}, width / 2, height / 2, Math.min(width / 3.65, height / 3.35));
+    const [x, y] = transform.project(positionOf(spaces.rgb, fromHex('#A03BEC')));
+    for (const [type, dx] of [['pointerdown', 0], ['pointermove', 450], ['pointerup', 450]]) {
+      plot.dispatchEvent(new win.PointerEvent(type, {pointerId: 1, button: 0, clientX: rect.left + x + dx, clientY: rect.top + y}));
+    }
+    await next();
+    const banner = doc.querySelector('#curve-gamut');
+    const wave = hand.getAnimations()[0];
+    if (!hand.getClientRects().length || (reduced ? Boolean(wave) : wave?.animationName !== 'notice-wave')) throw new Error('Hand did not respect motion preference');
+    if (wave) {
+      const duration = wave.effect.getTiming().duration;
+      if (duration !== 3620 || wave.effect.getTiming().iterations !== Infinity) throw new Error('Expected a repeating wave and a 2.5 second rest');
+      wave.pause();
+      const angleAt = time => {
+        wave.currentTime = time;
+        return new win.DOMMatrix(win.getComputedStyle(hand).transform).b;
+      };
+      if (!(angleAt(179) < 0 && angleAt(403) > 0 && Math.abs(angleAt(829)) < Math.abs(angleAt(403)))) throw new Error('Missing damped wrist swing');
+      if ([1121, 2300, 3619].some(t => Math.abs(angleAt(t)) > .001) || angleAt(duration + 179) >= 0) throw new Error('The hand must rest between waves and then restart');
+    }
+    if (!banner.textContent.includes('extends beyond sRGB')) throw new Error('Missing gamut message');
+    const check = () => {
+      const a = banner.getBoundingClientRect(), b = doc.querySelector('.palette').getBoundingClientRect();
+      if (a.bottom > b.top && a.top < b.bottom && a.left < b.right && a.right > b.left) throw new Error('Banner overlaps palette');
+      if (a.left < 0 || a.right > win.innerWidth) throw new Error('Banner outside viewport');
+    };
+    check();
+    doc.querySelector('.swatch').click();
+    doc.querySelector('#editor-spaces [value="hex"]').click();
+    const hex = doc.querySelector('#endpoint-hex');
+    hex.value = 'invalid';
+    hex.dispatchEvent(new win.Event('input', {bubbles:true}));
+    if (hand.getAnimations()[0] !== wave) throw new Error('A concurrent message restarted the hand');
+    if (!area.contains(banner) || !area.querySelector('#editor-status').textContent || !banner.textContent) throw new Error('Concurrent notifications are missing');
+    doc.dispatchEvent(new win.KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
+    await Promise.all(area.querySelector('#editor-status').getAnimations().map(animation => animation.finished));
+    await next();
+    if (area.querySelector('#editor-status').textContent || !banner.textContent) throw new Error('Editor close cleared the wrong message');
+    frame.width = '360';
+    await next();
+    check();
+    doc.querySelector('#undo').click();
+    await next();
+    await Promise.all(banner.getAnimations().map(animation => animation.finished));
+    await next();
+    if (area.getClientRects().length || hand.getAnimations().length) throw new Error('Hand stayed after notices cleared');
+    results.textContent = 'PASS: notices share a banner, coexist, and clear independently across screen sizes.';
+  } catch (error) {
+    results.textContent = 'FAIL: ' + error.message;
+    throw error;
+  }
+});
+</script>

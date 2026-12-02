@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Guided story idle reminder</title>
+<pre id="result">Running…</pre>
+<iframe title="Story" width="390" height="700" src="../experiments/color-space/playground.html?view=story#begin"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+frame.addEventListener('load', async () => {
+  const win = frame.contentWindow, doc = frame.contentDocument;
+  const scroll = doc.querySelector('#essay-scroll'), cue = doc.querySelector('#story-scroll-reminder');
+  const check = (expected, message) => {
+    if (cue.hasAttribute('data-visible') !== expected) throw Error(message);
+  };
+  const move = () => win.dispatchEvent(new win.PointerEvent('pointermove', { pointerType: 'mouse' }));
+  try {
+    await wait(3000);
+    move();
+    await wait(2300);
+    check(false, 'Activity should postpone the reminder');
+    await wait(3000);
+    check(true, 'Idle reading should show the reminder');
+    move();
+    check(true, 'Moving the mouse should keep a visible reminder on screen');
+    scroll.scrollTop += 30;
+    await wait(200);
+    check(false, 'Scrolling should dismiss the reminder');
+    await wait(5100);
+    check(true, 'The next idle reading interval should show the reminder again');
+    scroll.scrollTop = scroll.scrollHeight;
+    await wait(5200);
+    check(false, 'The end of the story should show only the final action');
+    doc.querySelector('#finish-story').click();
+    await wait(800);
+    check(false, 'The cue should be cleared on entry to the playground');
+    if (!doc.querySelector('#essay').hidden) throw Error('Expected to reach the playground');
+    document.querySelector('#result').textContent = 'PASS · inactivity, persistent cue, scroll, final stop and playground';
+  } catch (error) { document.querySelector('#result').textContent = 'FAIL · ' + error.message; }
+}, { once: true });
+</script>

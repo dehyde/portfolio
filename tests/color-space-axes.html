@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Axis rendering test</title>
+<pre id="results">Running…</pre>
+<script type="module">
+  import { drawAxes } from '../experiments/color-space/plot.mjs?v=thin-axes';
+  const result = document.querySelector('#results');
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 40;
+    const ctx = canvas.getContext('2d');
+    const axes = [{ points: [
+      { position: [5, 20, 0], color: [1, 0, 0] },
+      { position: [35, 20, 0], color: [1, 0, 0] },
+    ] }];
+    drawAxes(ctx, axes, (point) => point, false);
+    const pixel = (y) => ctx.getImageData(20, y, 1, 1).data;
+    if (pixel(20)[3] === 0 || pixel(17)[3] !== 0 || pixel(22)[3] !== 0) throw new Error('Axis width or outline is incorrect');
+    if (pixel(20)[1] !== 0 || pixel(20)[2] !== 0) throw new Error('Axis has an unexpected pale edge');
+    result.textContent = 'PASS: thin colored axis has no outline.';
+  } catch (error) {
+    result.textContent = `FAIL: ${error.message}`;
+    throw error;
+  }
+</script>
+</html>

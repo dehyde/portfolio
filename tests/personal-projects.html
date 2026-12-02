@@ -10,6 +10,13 @@ const result = document.getElementById('result');
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
+async function until(check, message) {
+  const deadline = performance.now() + 7000;
+  while (!check()) {
+    if (performance.now() >= deadline) throw new Error(message);
+    await new Promise(resolve => setTimeout(resolve, 30));
+  }
+}
 async function check(width) {
   frame.style.width = width + 'px';
   const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
@@ -20,11 +27,53 @@ async function check(width) {
   const open = id => find('[data-personal-open="' + id + '"]').click();
   assert(find('#personal-title').textContent === 'Personal projects', 'Personal projects is the category');
   const tiles = [...doc.querySelectorAll('.personal-card')];
-  assert(tiles.length === 2 && tiles.every(tile => tile.querySelector('.personal-kicker').textContent === 'Open-source contribution'), 'Each mod is identified as an open-source contribution');
+  assert(tiles.length === 3 && tiles.filter(tile => tile.querySelector('.personal-kicker').textContent === 'Open-source contribution').length === 2, 'Each mod is identified as an open-source contribution');
+  assert(tiles.at(-1).dataset.personalOpen === 'color-space-dialog', 'Color Coordinates is the final personal project');
   for (const image of doc.querySelectorAll('.personal-art img, img[src*="assets/parakit/avatar-"]')) {
     image.loading = 'eager';
     await image.decode();
   }
+  open('color-space-dialog');
+  const study = find('#color-space-dialog .personal-dialog');
+  assert(!study.parentElement.hidden && study.scrollWidth <= study.clientWidth + 1, 'Color Space opens in the responsive personal dialog');
+  const clips = [...study.querySelectorAll('video')];
+  assert(clips.length === 8 && clips.every(clip => clip.loop && clip.muted && clip.playsInline &&
+    clip.poster && doc.getElementById(clip.getAttribute('aria-describedby'))),
+    'Each playground interaction has a caption, poster and muted inline loop');
+  const reducedMotion = frame.contentWindow.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const clip of clips) {
+    clip.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const toggle = clip.closest('figure').querySelector('.color-clip-toggle');
+    if (reducedMotion) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      assert(clip.paused && toggle.textContent === 'Play', 'Reduced motion starts with a still');
+      toggle.click();
+    }
+    await until(() => !clip.paused && clip.currentTime > 0 && toggle.textContent === 'Pause',
+      'The visible recording should play in place');
+    assert(clip.videoWidth === clip.width && clip.videoHeight === clip.height && clip.duration > 1,
+      'The recording decodes at the specified native dimensions');
+  }
+  const last = clips.at(-1);
+  await until(() => clips[0].paused, 'An offscreen clip should pause');
+  last.currentTime = last.duration - 0.1;
+  await until(() => !last.paused && last.currentTime < 1, 'Playback should loop without input');
+  const lastToggle = last.closest('figure').querySelector('.color-clip-toggle');
+  lastToggle.click();
+  await until(() => last.paused && lastToggle.textContent === 'Play', 'The recording can be paused');
+  clips[0].scrollIntoView({ block: 'center', behavior: 'instant' });
+  await new Promise(resolve => setTimeout(resolve, 150));
+  last.scrollIntoView({ block: 'center', behavior: 'instant' });
+  await new Promise(resolve => setTimeout(resolve, 150));
+  assert(last.paused, 'Scrolling back respects a manual pause');
+  lastToggle.click();
+  await until(() => !last.paused, 'A paused recording can resume');
+  const visit = study.querySelector('a[href="experiments/color-space/"]');
+  assert(visit && (visit.compareDocumentPosition(clips[0]) & Node.DOCUMENT_POSITION_FOLLOWING),
+    'The introduction links to the experiment before the first recording');
+  study.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
+  assert(study.parentElement.hidden && clips.every(clip => clip.paused) &&
+    doc.activeElement === find('[data-personal-open="color-space-dialog"]'), 'Closing the case stops playback and restores focus');
   open('folders-dialog');
   const recording = find('#folders-dialog video');
   const storyFollows = recording.compareDocumentPosition(find('.folder-story-layout')) & Node.DOCUMENT_POSITION_FOLLOWING;

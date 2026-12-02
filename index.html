@@ -15,7 +15,7 @@
 <meta name="twitter:title" content="Portfolio · Tom Bar-Gal Arbiv — Product design">
 <meta name="twitter:description" content="Product design case studies by Tom Bar-Gal Arbiv. Custom data management, construction planning and IoT maintenance.">
 <meta name="twitter:image" content="https://dehyde.github.io/portfolio/assets/social-preview.jpg">
-<meta name="twitter:image:alt" content="A collage of product design screens on a yellow background."><meta name="description" content="Product design case studies by Tom Bar-Gal Arbiv. Custom data management, construction planning and IoT maintenance."><meta name="theme-color" content="#ffffff"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Recursive:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=access-tooltip-hidden"></head>
+<meta name="twitter:image:alt" content="A collage of product design screens on a yellow background."><meta name="description" content="Product design case studies by Tom Bar-Gal Arbiv. Custom data management, construction planning and IoT maintenance."><meta name="theme-color" content="#ffffff"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Recursive:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=color-coordinates-release"></head>
 <body id="top"><a class="skip" href="#main">Skip to content</a><div class="page">
 <header class="masthead"><a class="name" href="#top">Tom Bar-Gal Arbiv</a><nav aria-label="Main navigation"><a href="#work">Work</a><a href="#about">About</a><a href="#contact" id="contact-nav">Contact</a></nav></header>
 <main id="main">
@@ -66,7 +66,7 @@
 <div class="project-copy"><ul class="strengths" aria-label="Design strengths"><li>User research</li><li>Information architecture</li><li>Usability testing</li></ul><h3 id="iot-title"><span class="title-highlight">IoT maintenance management</span></h3><p>Turning device data into a maintenance workflow, developed through interviews and three rounds of design and usability feedback.</p><div class="card-bottom"><p class="persona-label">Target users</p><div class="people"><div class="portraits"><span class="persona-avatar"><img src="assets/portrait-reliability.webp" width="400" height="345" alt="Facility reliability manager" aria-describedby="persona-reliability-detail" loading="lazy"><span class="persona-tip" role="tooltip"><strong>Facility reliability manager</strong><span id="persona-reliability-detail">Plans production and IoT maintenance to prevent equipment failures.</span></span></span></div><p>Facility reliability managers<br>& maintenance teams</p></div></div></div>
 </a></article></div></section>
 <section class="personal-projects" aria-labelledby="personal-title">
-  <header><h2 id="personal-title">Personal projects</h2><p>I contributed these two mods to Zen Browser’s Sine mod library. I designed the interactions and wrote the code with help from AI.</p></header>
+  <header><h2 id="personal-title">Personal projects</h2><p>I design and build small experiments with help from AI. Two of them are contributions to Zen Browser’s Sine mod library.</p></header>
   <div class="personal-grid">
     <article><button class="personal-card" type="button" data-personal-open="folders-dialog" aria-haspopup="dialog">
       <span class="personal-art folders-art"><img src="assets/personal/zen-folders-detail.webp" alt=""></span>
@@ -76,8 +76,85 @@
       <span class="personal-art panels-art"><img src="assets/personal/zen-web-panel-full.png" alt=""></span>
       <span class="personal-copy"><span class="personal-kicker">Open-source contribution</span><span class="personal-card-title"><span class="title-highlight">Zen Browser Web Panels</span></span><span class="personal-summary">Bring a second tool into view without leaving your place.</span></span>
     </button></article>
+    <article id="color-space-project"><button class="personal-card" type="button" data-personal-open="color-space-dialog" aria-haspopup="dialog">
+      <span class="personal-art color-space-art"><img loading="lazy" decoding="async" width="1008" height="504" src="assets/personal/color-space/card.jpg?v=splash-close-up" alt=""></span>
+      <span class="personal-copy"><span class="personal-kicker">Interaction experiment</span><span class="personal-card-title"><span class="title-highlight">Color Coordinates</span></span><span class="personal-summary">Can plotting colors in 3D space help us find harmonious palettes?</span></span>
+    </button></article>
   </div>
 </section></section>
+<div class="personal-overlay" id="color-space-dialog" hidden>
+  <section class="personal-dialog" role="dialog" aria-modal="true" aria-labelledby="color-study-title" tabindex="-1">
+    <div class="personal-dialog-head"><span>PERSONAL EXPERIMENT · INTERACTION DESIGN</span><button type="button" class="personal-close" aria-label="Close project">Close <svg class="close-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="personal-dialog-body color-study">
+      <h2 id="color-study-title">Color Coordinates</h2>
+      <p class="personal-lead">I built this experiment to see whether plotting colors in 3D space could help me find harmonious palettes. Draw a path between two colors, and the points along it become the swatches.</p>
+      <p class="color-study-links"><a href="experiments/color-space/">Open the experiment <span aria-hidden="true">→</span></a></p>
+      <figure class="color-study-film">
+          <video width="1080" height="888" loop muted playsinline preload="none" data-poster="assets/personal/color-space/bend.jpg?v=2" aria-describedby="color-bend-caption" aria-label="The purple and amber endpoints stay fixed" src="assets/personal/color-space/bend.mp4?v=2"></video>
+          <figcaption id="color-bend-caption">The purple and amber endpoints stay fixed. Moving the two diamonds bends the path and changes the three swatches between them.</figcaption>
+        </figure>
+      <p>I started with a question from my design work. I could usually put two colors together as foreground and background. Choosing the next one was harder. In a Processing sketch, I tried giving each color an address and drawing a path between two favorites. Every point I sampled along that path became a swatch.</p>
+      <p>I rebuilt the experiment for the web so I could bend a path with the mouse and judge the palette as it changed. I kept the interface gray and put the grain on the background. The curve and the swatches have clean edges. I wanted to see whether the geometry would give me ideas for colors I would otherwise overlook.</p>
+      <section class="color-study-chapter" aria-labelledby="color-spaces-title">
+        <div><h3 id="color-spaces-title">A color has more than one address</h3>
+          <p>The RGB cube places red, green and blue on three straight axes. In HSL, hue wraps around a ring, saturation measures distance from gray, and lightness gives the point a height. Lab places lightness alongside two opposing color axes. A path that looks simple in one can kink in another. That kink made me question my original hunch about smooth curves and harmony.</p></div>
+        <figure class="color-study-film">
+          <video width="1580" height="784" loop muted playsinline preload="none" data-poster="assets/personal/color-space/spaces.jpg?v=2" aria-describedby="color-spaces-caption" aria-label="Click a space name to see the same swatches from another viewpoint" src="assets/personal/color-space/spaces.mp4?v=2"></video>
+          <figcaption id="color-spaces-caption">Watch the curve as RGB gives way to HSL and then Lab. Selecting a name changes the view. Selecting the small circle beside it changes the space that draws the curve.</figcaption>
+        </figure>
+      </section>
+      <section class="color-study-chapter color-study-detail" aria-labelledby="color-depth-title">
+        <div><h3 id="color-depth-title">Show where the mouse can go</h3>
+          <p>A mouse gives me two directions for a point that has three coordinates. I made free dragging the default. The colored endpoint grows beyond the cursor tip so I can still see what I’m choosing. The axes dim, their labels clear, and the hint above the plot changes from orbiting to the available drag action. The faint outline tells me how far I can reach. Holding Shift during the same drag fixes the point’s depth.</p></div>
+        <figure class="color-study-film">
+          <video width="840" height="532" loop muted playsinline preload="none" data-poster="assets/personal/color-space/depth.jpg?v=2" aria-describedby="color-depth-caption" aria-label="Watch the pluses as Shift goes down" src="assets/personal/color-space/depth.mp4?v=2"></video>
+          <figcaption id="color-depth-caption">Watch the pluses as Shift goes down. The cross-section sweeps in from the front. Marks inside its rim broaden into a surface and taper near the edge. Release Shift and the slice opens back up under the same pointer.</figcaption>
+        </figure>
+      </section>
+      <section class="color-study-chapter color-study-detail" aria-labelledby="color-rail-title">
+        <div><h3 id="color-rail-title">Preview a channel before committing</h3>
+          <p>Selecting an endpoint exposes its small channel handles. Hovering one shows the colors available along that dimension. The two direction marks and the cursor follow its projected angle. A translucent disk at either end locates the rail on a face of the volume.</p></div>
+        <figure class="color-study-film">
+          <video width="500" height="284" loop muted playsinline preload="none" data-poster="assets/personal/color-space/rail.jpg?v=2" aria-describedby="color-rail-caption" aria-label="Hover shows the red-channel gradient" src="assets/personal/color-space/rail.mp4?v=2"></video>
+          <figcaption id="color-rail-caption">Hover shows the red-channel gradient. On press the small handle clears, the endpoint grows, and the background grid dims. Dragging changes red while green and blue hold steady.</figcaption>
+        </figure>
+      </section>
+      <section class="color-study-chapter" aria-labelledby="color-hue-title">
+        <div><h3 id="color-hue-title">Let each axis have its own gesture</h3>
+          <p>Hue needs a different gesture. A straight slider would conceal the fact that the last hue meets the first. The hue handle follows a ring at the selected saturation and lightness. At rest, the full saturation diameter gives the cylinder a readable center and rim.</p></div>
+        <figure class="color-study-film">
+          <video width="778" height="528" loop muted playsinline preload="none" data-poster="assets/personal/color-space/hue.jpg?v=2" aria-describedby="color-hue-caption" aria-label="The pointer follows the hue arc" src="assets/personal/color-space/hue.mp4?v=2"></video>
+          <figcaption id="color-hue-caption">The pointer follows the hue arc. The endpoint changes color while its height and distance from the center stay fixed.</figcaption>
+        </figure>
+      </section>
+      <section class="color-study-chapter" aria-labelledby="color-handles-title">
+        <div><h3 id="color-handles-title">Distinguish a color from a bend</h3>
+          <p>The round endpoints carry colors I can choose. The neutral diamonds steer the curve. Coloring a diamond suggested that its color would appear in the palette. I gave it a dashed guide instead. The guide fades into the distance, and a diamond can travel beyond the silhouette to pull the curve around.</p></div>
+        <figure class="color-study-film">
+          <video width="1050" height="484" loop muted playsinline preload="none" data-poster="assets/personal/color-space/handles.jpg?v=2" aria-describedby="color-handles-caption" aria-label="A dashed rail previews the handle’s direction" src="assets/personal/color-space/handles.mp4?v=2"></video>
+          <figcaption id="color-handles-caption">A dashed rail previews the handle’s direction. Pull the diamond outside the cube and the curve bends toward it. Both round endpoints stay put.</figcaption>
+        </figure>
+      </section>
+      <section class="color-study-chapter" aria-labelledby="color-sampling-title">
+        <div><h3 id="color-sampling-title">Choose where to sample the path</h3>
+          <p>The palette is the output, so I centered it below the model. Hovering a swatch picks out its sample on the curve. Its thin gradient shows the continuous path. The dots above the swatches show where I’m sampling. Moving one midpoint control shifts their spacing toward either endpoint. The faint circle marks the center and doubles as a reset.</p></div>
+        <figure class="color-study-film">
+          <video width="1108" height="308" loop muted playsinline preload="none" data-poster="assets/personal/color-space/sampling.jpg?v=2" aria-describedby="color-sampling-caption" aria-label="Drag the midpoint and the swatches redistribute" src="assets/personal/color-space/sampling.mp4?v=2"></video>
+          <figcaption id="color-sampling-caption">Drag the midpoint and the swatches redistribute. Add a color to sample the same path more densely, then return the weight to center. The swatches narrow so the endpoints stay in view.</figcaption>
+        </figure>
+      </section>
+      <section class="color-study-chapter" aria-labelledby="color-precision-title">
+        <div><h3 id="color-precision-title">Give exact values a place when they’re needed</h3>
+          <p>Sometimes I already have a starting color. A small edit mark on each end swatch opens a panel in the current space. I can enter hex, change channels, or scrub a channel label horizontally. The diagonal comparison appears after an edit, when there are actually two colors to compare.</p></div>
+        <figure class="color-study-film">
+          <video width="1268" height="416" loop muted playsinline preload="none" data-poster="assets/personal/color-space/precision.jpg?v=2" aria-describedby="color-precision-caption" aria-label="Scrub the red value and the swatches update immediately" src="assets/personal/color-space/precision.mp4?v=2"></video>
+          <figcaption id="color-precision-caption">Scrub the red value and the swatches update immediately. The original and new colors share one split swatch. Switch to hex to read the value, then revert to the opening color.</figcaption>
+        </figure>
+      </section>
+      <p class="color-study-ending">I still choose the palette by eye. What the curve gives me is a way to ask a more specific question. What if these same two colors met through a paler middle, or passed closer to gray? I can move one handle and see the answer.</p>
+    </div>
+  </section>
+</div>
 <div class="personal-overlay" id="folders-dialog" hidden><section class="personal-dialog" role="dialog" aria-modal="true" aria-labelledby="folders-title" tabindex="-1">
   <div class="personal-dialog-head"><span>OPEN-SOURCE CONTRIBUTION · ZEN BROWSER</span><button type="button" class="personal-close" aria-label="Close project">Close ×</button></div>
   <div class="personal-dialog-body">
@@ -173,8 +250,65 @@
 </section></div>
 <script>
 let personalOpener = null;
+const colorStudy = document.getElementById('color-space-dialog');
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const visibleClips = new Set();
+const playbackChoices = new Map();
+
+function syncClipPlayback(video) {
+  const shouldPlay = !colorStudy.hidden && !document.hidden && visibleClips.has(video) &&
+    (playbackChoices.get(video) ?? !motionPreference.matches);
+  if (!shouldPlay) {
+    video.pause();
+  } else if (video.paused) {
+    video.play().catch(error => {
+      if (error.name !== 'AbortError' && error.name !== 'NotAllowedError') {
+        console.warn('Color Coordinates recording could not play.', error);
+      }
+    });
+  }
+}
+
+const clipObserver = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    const video = entry.target;
+    if (entry.isIntersecting && entry.intersectionRatio >= 0.2) visibleClips.add(video);
+    else visibleClips.delete(video);
+    syncClipPlayback(video);
+  }
+}, { root: colorStudy.querySelector('.personal-dialog'), threshold: [0, 0.2] });
+
+for (const video of colorStudy.querySelectorAll('video')) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'color-clip-toggle';
+  const syncButton = () => {
+    const action = video.paused ? 'Play' : 'Pause';
+    button.textContent = action;
+    button.setAttribute('aria-label', action + ' recording. ' + video.getAttribute('aria-label'));
+  };
+  button.addEventListener('click', () => {
+    playbackChoices.set(video, video.paused);
+    if (video.paused && !visibleClips.has(video)) video.scrollIntoView({ block: 'center' });
+    syncClipPlayback(video);
+  });
+  video.addEventListener('play', syncButton);
+  video.addEventListener('pause', syncButton);
+  syncButton();
+  video.parentElement.querySelector('figcaption').append(button);
+}
+document.addEventListener('visibilitychange', () => visibleClips.forEach(syncClipPlayback));
+motionPreference.addEventListener('change', () => {
+  playbackChoices.clear();
+  visibleClips.forEach(syncClipPlayback);
+});
 function closePersonalProject(overlay) {
-  overlay.querySelector('video')?.pause();
+  if (overlay === colorStudy) {
+    clipObserver.disconnect();
+    visibleClips.clear();
+    playbackChoices.clear();
+  }
+  overlay.querySelectorAll('video').forEach(video => video.pause());
   overlay.hidden = true;
   document.body.classList.remove('personal-modal-open');
   if (personalOpener) personalOpener.focus();
@@ -189,7 +323,12 @@ document.querySelectorAll('[data-personal-open]').forEach(button => {
     const dialog = overlay.querySelector('[role="dialog"]');
     dialog.scrollTop = 0;
     dialog.focus();
-    const video = overlay.querySelector('video');
+    for (const clip of overlay.querySelectorAll('video[data-poster]')) {
+      clip.poster = clip.dataset.poster;
+      clip.removeAttribute('data-poster');
+    }
+    if (overlay === colorStudy) overlay.querySelectorAll('video').forEach(video => clipObserver.observe(video));
+    const video = overlay.querySelector('.zen-recording video');
     if (video) {
       if (overlay.id === "panels-dialog") video.currentTime = 0;
       video.muted = true;

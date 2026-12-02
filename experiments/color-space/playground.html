@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#1c1c1c" />
+    <meta name="description" content="What makes colors work together? Follow a curve through color space, then bend it to make a palette of your own.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Color Space Experiment">
+    <meta property="og:description" content="What makes colors work together? Follow a curve through color space, then bend it to make a palette of your own.">
+    <meta property="og:image" content="https://dehyde.github.io/portfolio/experiments/color-space/social-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Color Space Experiment in large type beside a close-up of a pink-to-blue curve on a dark grid.">
+    <meta name="twitter:card" content="summary_large_image">
+    <title>Color Coordinates Playground</title>
+    <script>
+      const view = new URLSearchParams(location.search).get('view');
+      if (view === 'home') document.documentElement.dataset.welcome = '';
+      if (view === 'story' || view === 'home') {
+        document.documentElement.dataset.guided = '';
+        document.title = 'Color Coordinates Story';
+      }
+    </script>
+    <link rel="stylesheet" href="story.css?v=story-reminder">
+    <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
+    <link rel="stylesheet" href="studio.css?v=viewport-stage" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="./" target="_top" aria-label="Color Coordinates home">
+        <svg class="mark" aria-hidden="true" viewBox="-17 -18 34 36"></svg>Color Coordinates
+      </a>
+      <button id="start-story" type="button" hidden>
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 12H8a4 4 0 0 1-4-4V3m-3 3 3-3 3 3"/>
+        </svg>Follow the story
+      </button>
+      <nav class="palette-actions" aria-label="Palette actions">
+        <div class="copy-action">
+          <button type="button" data-export="css" title="Copy palette as CSS custom properties">Copy palette</button>
+          <details name="palette-menu">
+            <summary class="format-toggle" aria-label="Choose a copy format"></summary>
+            <div class="export-menu">
+              <button type="button" data-export="css">Copy CSS variables</button>
+              <button type="button" data-export="json">Copy JSON array</button>
+            </div>
+          </details>
+        </div>
+        <details name="palette-menu">
+          <summary>Share</summary>
+          <div class="export-menu">
+            <button type="button" data-export="link">Copy editable link</button>
+            <button type="button" data-export="image" hidden>Share image…</button>
+            <button type="button" data-export="png">Download palette PNG</button>
+          </div>
+        </details>
+      </nav>
+      <div class="history" hidden>
+        <button id="undo" class="soft" disabled>↶ <span>Undo</span></button
+        ><button id="redo" class="soft" disabled>↷ <span>Redo</span></button>
+      </div>
+    </header>
+    <footer class="creator-credit">Created by Tom Bar-Gal <span aria-hidden="true">·</span> <a href="../../" target="_top">Portfolio</a></footer>
+    <main>
+      <div class="intro">
+        <div>
+          <h1 class="visually-hidden">Color Coordinates</h1>
+        </div>
+        <div class="palette-settings">
+
+        </div>
+      </div>
+      <div class="workbench">
+        <section class="stage" aria-labelledby="space-title">
+          <div class="plot-area">
+            <div id="notifications" role="status" aria-live="polite">
+              <span class="notice-hand" aria-hidden="true">👋</span>
+              <p id="curve-gamut"></p>
+              <p id="notice"></p>
+              <p id="editor-status"></p>
+              <div id="drawing-note" hidden>
+                <span id="drawing-message">Viewing <strong id="drawing-view"></strong> · Drawn in <strong id="drawing-basis"></strong></span>
+                <span id="drawing-confirmation" hidden></span>
+                <div class="notice-actions">
+                  <button type="button" id="drawing-switch">Change</button>
+                  <button type="button" id="drawing-dismiss" aria-label="Dismiss drawing-space notice" title="Dismiss">×</button>
+                  <button type="button" id="drawing-yes" hidden>Yes</button>
+                  <button type="button" id="drawing-no" hidden>No</button>
+                </div>
+              </div>
+            </div>
+                <div class="stage-head">
+              <div>
+                <div class="eyebrow"><i></i> Editing space</div>
+                <h2 id="space-title"></h2>
+              </div>
+
+            </div>
+            <canvas
+              id="plot"
+              tabindex="0"
+              aria-describedby="axis-description selection-description"
+              aria-label="3D color editor. Drag an endpoint to edit. While holding an endpoint, hold Shift to slice at its current depth. Release Shift to move freely. Drag the background to orbit. Use the arrow keys to orbit and Home to reset the camera. Use the first or last palette swatch to enter an exact color."
+            ></canvas>
+            <span id="selection-description" class="visually-hidden"></span>
+            <span id="axis-description" class="visually-hidden"></span>
+            <div class="stage-foot">
+              <span
+                ><i class="point-symbol"></i> <span id="drag-hint" role="status">Drag points to edit</span></span
+              ><span id="orbit-hint"><i class="orbit-symbol"></i> Drag space to orbit</span>
+            </div>
+          </div>
+          <div class="layer-bar" hidden role="group" aria-label="Plot layers">
+            <label class="visually-hidden" for="point-cloud">Point cloud</label>
+            <select id="point-cloud" aria-controls="plot linked">
+              <option value="grid" selected>Grid (+)</option>
+              <option value="3d">3D cloud</option>
+              <option value="off">Cloud off</option>
+            </select>
+            <button id="silhouette" type="button" aria-pressed="true" aria-controls="plot">
+              Silhouette
+            </button>
+            <button id="cutaway" type="button" aria-pressed="true" aria-controls="plot" title="Cut the silhouette at the endpoint’s drag plane">Cutaway</button>
+            <button id="boundary" type="button" aria-pressed="false" aria-controls="plot linked">
+              Wireframe
+            </button>
+          </div>
+        </section>
+        <aside class="linked" aria-label="Switch editing space" id="linked"></aside>
+      </div>
+      <section class="palette" aria-labelledby="palette-title">
+        <output id="swatch-detail" hidden aria-hidden="true"></output>
+        <div class="section-head">
+          <h2 id="palette-title">Your palette</h2>
+          <details class="palette-copy" name="palette-menu">
+            <summary><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M5 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v2"/><rect x="5.5" y="5.5" width="9" height="9" rx="1.5"/></svg>Copy palette</summary>
+          </details>
+        </div>
+        <div class="weight-control">
+          <div class="weight-track"><div class="weight-gradient"></div><div id="weight-points" aria-hidden="true"></div></div>
+          <button id="weight-reset" type="button" aria-label="Reset palette weight to center" title="Reset palette weight" hidden></button>
+          <input id="palette-shift" type="range" min="5" max="95" step="0.01" value="50" aria-label="Palette weight midpoint" />
+        </div>
+        <div id="swatches"></div>
+        <div class="palette-controls" role="group" aria-label="Number of colors">
+          <button id="color-decrease" type="button" aria-label="Remove a color">−</button>
+          <output id="color-count" aria-live="polite">5</output>
+          <button id="color-increase" type="button" aria-label="Add a color">+</button>
+        </div>
+        <form id="endpoint-editor" role="dialog" aria-labelledby="endpoint-title" hidden>
+          <strong id="endpoint-title" class="visually-hidden" tabindex="-1"></strong>
+          <div id="editor-spaces" role="group" aria-label="Color input space"></div>
+          <div class="channel-fields"></div>
+          <label class="hex-field" hidden>Hex<input id="endpoint-hex" type="text" required spellcheck="false" autocomplete="off" autocapitalize="characters"></label>
+          <div class="color-comparison" aria-label="Color comparison">
+            <div class="comparison-colors">
+              <span>Original</span>
+              <div class="comparison-circle" aria-hidden="true">
+                <i class="original-preview"></i><i class="color-preview"></i>
+              </div>
+              <span>New</span>
+            </div>
+            <button type="button" id="revert-color">Revert</button>
+          </div>
+        </form>
+      </section>
+    </main>
+    <aside id="essay" hidden aria-label="A visual essay about color">
+      <div id="story-scroll-reminder" aria-hidden="true"><span class="scroll-icon"></span>Scroll to continue</div>
+      <div class="story-shortcuts">
+        <span id="release-cursor"><kbd>Esc</kbd> to regain mouse control</span>
+        <button id="skip-essay" type="button" aria-label="Hold Space to skip to playground">
+          <span class="play-symbol" aria-hidden="true">
+            <canvas id="play-cube"></canvas>
+            <span class="hold-prefix"><span class="keyboard-hold">Hold <kbd>Space</kbd></span><span class="touch-hold">Press &amp; hold</span></span>
+          </span>
+          <span class="play-label">Open the playground</span>
+        </button>
+      </div>
+      <div id="essay-scroll" tabindex="-1" aria-label="Scroll to follow the color story">
+        <div class="essay-interaction-layer">
+          <div id="essay-plot" hidden tabindex="0" role="group" aria-label="Explore the color plot. Drag a point or use arrow keys to move it. In 3D, drag empty space or use Shift and the arrow keys to orbit. Hold Shift while dragging a color point to move on its current slice."></div>
+        </div>
+        <div id="essay-entrance" hidden aria-hidden="true"></div>
+        <div class="essay-opening-position">
+          <div id="welcome" role="region" hidden aria-labelledby="welcome-title">
+            <canvas id="hero-surface" aria-hidden="true"></canvas>
+            <h1 id="welcome-title"><small>An experiment <em>in</em></small> visualizing color harmony <span><em>in</em> 3D space</span></h1>
+            <canvas id="hero-foreground" aria-hidden="true"></canvas>
+            <button type="button" id="welcome-story">Scroll to follow the story <span class="scroll-icon" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <section id="begin" data-demonstration><div class="essay-frame"><div>
+          <h2 id="essay-start" tabindex="-1">We often think of colors by name.</h2>
+          <p>Blue, purple, green, yellow. A name gives each swatch a place in our vocabulary. Where would you put a blue that’s almost purple?</p>
+          <a href="#values">See their values ↓</a>
+        </div></div></section>
+        <section id="values" data-demonstration><div class="essay-frame"><div>
+          <h2>Each of these colors has a hue value.</h2>
+          <p>On this scale, yellow is 60, green is 120 and blue is 240. Two blues can share a hue even if one looks paler than the other.</p>
+        </div></div></section>
+        <section id="hue" data-demonstration><div class="essay-frame"><div>
+          <h2>Those values can form the color wheel.</h2>
+          <p>Follow blue from 240 around the ring. At 360 the scale wraps back to 0. Keep going and you’ll return to the same blue.</p>
+        </div></div></section>
+        <section id="saturation" data-demonstration><div class="essay-frame"><div>
+          <h2>Saturation is the second dimension.</h2>
+          <p>Where does gray live? Follow the blue point inward. Its lightness stays the same as its saturation falls, all the way to gray at the center.</p>
+        </div></div></section>
+        <section id="lightness" data-demonstration><div class="essay-frame"><div>
+          <h2>Lightness is the third dimension.</h2>
+          <p>Follow the point up toward white and down toward black. Its hue and saturation stay fixed. With lightness, we now have three coordinates that locate the color in the cylinder.</p>
+        </div></div></section>
+        <section id="pair" data-demonstration><div class="essay-frame"><div>
+          <h2>Most color pairs can work together.</h2>
+          <p>One color fills the background. The other draws the logo, the landscape and the letters. Watch which details disappear when the two colors get close.</p>
+          <div class="pair-studies" role="group" aria-label="Three designs using the current color pair">
+            <div class="pair-print fold-logo" role="img" aria-label="Fold wordmark with a folded-paper emblem">
+              <i aria-hidden="true"></i><b>Fold</b>
+            </div>
+            <div class="pair-print coast-print" role="img" aria-label="A two-color coastal illustration with a setting sun, headlands and reflections">
+              <i class="coast-sun"></i><i class="coast-land"></i><i class="coast-water"></i>
+            </div>
+            <div class="pair-print type-poster" role="img" aria-label="Form Fest poster with a bold two-line title above the dates">
+              <b>FORM<br>FEST</b><small>06–08 JUN</small>
+            </div>
+          </div>
+        </div></div></section>
+        <section id="third"><div class="essay-frame"><div>
+          <h2>Finding a third color that works with both is harder.</h2>
+          <p>A third color has to work with both of the others. I think of adding a note to a chord. The first two notes stay the same, but the whole chord can sound different.</p>
+        </div></div></section>
+        <section id="hypothesis" data-demonstration><div class="essay-frame"><div>
+          <h2><span>Can thinking</span> <span>of colors</span> <span>as points</span> <span>in 3D space</span><br> <span>help us find</span> <span>harmonious</span> <span>color combinations?</span></h2>
+          <p>My hunch was that the path between two colors could help me choose a third. To try it, I started with the simplest path I could draw.</p>
+        </div></div></section>
+        <section id="linear" data-demonstration><div class="essay-frame"><div>
+          <h2>Every color on the line is a candidate for the palette.</h2>
+          <p>The middle swatch comes from halfway along the straight line. Every other point on that line offers another mixture, closer to one endpoint or the other.</p>
+        </div></div></section>
+        <section id="path" data-demonstration><div class="essay-frame"><div>
+          <h2>A smooth curve brings other colors into the palette.</h2>
+          <p>Watch the middle swatch as the handle pulls the curve away from the line. The endpoints stay put, but halfway along the path is now a different color.</p>
+        </div></div></section>
+        <section id="handles" data-demonstration><div class="essay-frame"><div>
+          <h2>Another bend gives the palette more variety.</h2>
+          <p>Five swatches sample this curve in order. Pulling the second handle changes which colors the path passes through on its way to the last swatch.</p>
+        </div></div></section>
+        <section id="routes" data-demonstration><div class="essay-frame"><div>
+          <h2>One pair can lead to many different color combinations.</h2>
+          <p>Follow the middle swatches through all three paths. One bend brings in lighter colors. Another takes the same pair through darker ones. Try a bend of your own.</p>
+          <a href="#rgb">See these colors in RGB ↓</a>
+        </div></div></section>
+        <section id="rgb"><div class="essay-frame"><div>
+          <h2>HSL is <strong>just</strong> one way to describe a color.</h2>
+          <p>Keep the two endpoint swatches in view. We can describe those same colors by the light a screen mixes to make them.</p>
+        </div></div></section>
+        <section id="rgb-red" data-demonstration><div class="essay-frame"><div>
+          <h2>Another is using Red green and blue.</h2>
+          <p>Each color is a dimension. Start at black and turn up red alone. Every point on this first line is a different amount of red light.</p>
+        </div></div></section>
+        <section id="rgb-green" data-demonstration><div class="essay-frame"><div>
+          <h2>Second color turns the color possibilities into a 2d plane.</h2>
+          <p>Pick any point on the red line and add green. That gives each amount of red a whole row of mixtures. At the far corner, full red and full green make yellow.</p>
+        </div></div></section>
+        <section id="rgb-blue" data-demonstration><div class="essay-frame"><div>
+          <h2>3rd color gives the plane depth.</h2>
+          <p>On the red–green face, blue is zero. Moving away from that face adds blue. The amounts of red, green and blue are now the three coordinates that locate a color in the cube.</p>
+        </div></div></section>
+        <section id="rgb-pair" data-demonstration><div class="essay-frame"><div>
+          <h2>Our two colors have addresses in this cube.</h2>
+          <p>Find the two familiar swatches in the cube. Their colors stay fixed. The curve now takes its route through RGB, so the swatches along the way can change.</p>
+        </div></div></section>
+        <section id="studio"><div class="essay-frame"><div>
+          <h2>Let’s start with the cube.</h2>
+          <p>Try dragging an endpoint along one RGB rail. Only that channel changes. Then look at the same palette in Lab, short for CIELAB. Its axes describe lightness, green to red, and blue to yellow.</p>
+          <button id="finish-story" type="button">Let’s play <span aria-hidden="true">→</span></button>
+        </div></div></section>
+      </div>
+    </aside>
+    <canvas id="story-cursor" hidden aria-hidden="true"></canvas>
+    <script type="module" src="studio.mjs?v=story-reminder"></script>
+  </body>
+</html>

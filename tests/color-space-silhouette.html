@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Silhouette contour test</title>
+<pre id="results">Running…</pre>
+<script type="module">
+  import { spaces } from '../experiments/color-space/model.mjs';
+  import { cameraTransform } from '../experiments/color-space/camera.mjs';
+  import { drawSilhouette } from '../experiments/color-space/plot.mjs?v=cut-grid';
+
+  const results = document.querySelector('#results');
+  const canvas = () => document.createElement('canvas');
+  const triangles = [
+    [[100, 100], [180, 100], [180, 180]],
+    [[100, 100], [180, 180], [100, 180]],
+  ];
+
+  function assert(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  try {
+    for (const zoom of [0.85, 1.7]) {
+      const target = canvas();
+      target.width = target.height = 300;
+      const outline = canvas();
+      drawSilhouette(target.getContext('2d'), canvas(), outline, triangles, (point) => point, 300, 300, 1, zoom);
+      const padding = (64 + 96 * 2) * zoom / 0.85;
+      const context = outline.getContext('2d');
+      const alpha = (x, y) => context.getImageData(Math.floor(x + padding), Math.floor(y + padding), 1, 1).data[3];
+      const outside = 100 - 16 * zoom / 0.85;
+      assert([outside - 1, outside, outside + 1].some((x) => alpha(x, 140) > 0), `Missing outer contour at zoom ${zoom}`);
+      assert(alpha(100, 140) === 0, `Contour filled the interior at zoom ${zoom}`);
+      assert(alpha(140, 140) === 0, `Contour exposed an internal triangle edge at zoom ${zoom}`);
+      assert(alpha(outside - 4, 140) === 0, `Contour extended too far at zoom ${zoom}`);
+      const rendered = target.getContext('2d');
+      const shadow = rendered.getImageData(136, 136, 8, 8).data;
+      const shadowAlpha = [];
+      for (let i = 3; i < shadow.length; i += 4) shadowAlpha.push(shadow[i]);
+      assert(Math.max(...shadowAlpha) - Math.min(...shadowAlpha) >= 2, `Blur dithering is missing at zoom ${zoom}`);
+      const renderedAlpha = (x) => {
+        const pixels = rendered.getImageData(Math.floor(x), 125, 1, 30).data;
+        let sum = 0;
+        for (let i = 3; i < pixels.length; i += 4) sum += pixels[i];
+        return sum / 30;
+      };
+      const contrast = renderedAlpha(outside - 1) - renderedAlpha(outside - 4);
+      assert(contrast > 3 && contrast < 21, `Contour is missing or too prominent at zoom ${zoom}`);
+    }
+    for (const space of [spaces.rgb, spaces.hsl]) {
+      const mesh = space.boundarySurface();
+      const project = cameraTransform({yaw: .79, pitch: .68, zoom: 1}, 100, 100, 55).project;
+      const ctx = canvas().getContext('2d');
+      const footprint = convex => drawSilhouette(ctx, canvas(), canvas(), mesh, project, 200, 200, 1, .85, 1, null, convex);
+      const union = footprint(false), outer = footprint(true);
+      for (let x = 2; x < 200; x += 4) for (let y = 2; y < 200; y += 4) {
+        assert(ctx.isPointInPath(union, x, y) === ctx.isPointInPath(outer, x, y), space.label + ' silhouette geometry changed');
+      }
+    }
+    const labMesh = spaces.lab.boundarySurface();
+    for (const [yaw, pitch] of [[0, 0], [-.62, .34], [1.9, -.7]]) {
+      const project = cameraTransform({yaw, pitch, zoom: 1}, 100, 100, 62).project;
+      const ctx = canvas().getContext('2d');
+      const footprint = drawSilhouette(ctx, canvas(), null, labMesh, project, 200, 200, 1, .85);
+      const reference = new Path2D();
+      for (const triangle of labMesh) {
+        const [a, b, c] = triangle.map(project);
+        const positive = (b[0] - a[0]) * (c[1] - a[1]) > (b[1] - a[1]) * (c[0] - a[0]);
+        reference.moveTo(a[0], a[1]);
+        for (const point of positive ? [b, c] : [c, b]) reference.lineTo(point[0], point[1]);
+        reference.closePath();
+      }
+      const mask = canvas();
+      mask.width = mask.height = 200;
+      const sample = mask.getContext('2d', {willReadFrequently: true});
+      sample.fill(reference);
+      const coverage = sample.getImageData(0, 0, 200, 200).data;
+      for (let y = 1; y < 200; y += 3) for (let x = 1; x < 200; x += 3) {
+        const alpha = coverage[(y * 200 + x) * 4 + 3];
+        if (alpha === 255 || alpha === 0) assert(ctx.isPointInPath(footprint, x + .5, y + .5) === (alpha === 255),
+          'Lab contour lost the projected mesh at ' + [yaw, pitch, x, y]);
+      }
+    }
+    const brightnessCanvas = canvas();
+    brightnessCanvas.width = brightnessCanvas.height = 300;
+    const brightnessContext = brightnessCanvas.getContext('2d');
+    drawSilhouette(brightnessContext, canvas(), canvas(), triangles, point => point, 300, 300, 1, 0.85);
+    brightnessContext.globalCompositeOperation = 'destination-over';
+    brightnessContext.fillStyle = '#1c1c1c';
+    brightnessContext.fillRect(0, 0, 300, 300);
+    const inside = brightnessContext.getImageData(136, 136, 8, 8).data;
+    const mean = inside.reduce((sum, value, index) => sum + (index % 4 === 0 ? value : 0), 0) / 64;
+    assert(mean >= 14 && mean <= 19, `Unexpected silhouette brightness: ${mean}`);
+    const slope = triangles.map(face => face.map(([x, y]) => [x, y, (x - 140) / 40]));
+    function hasRimAt(depth, x) {
+      const outline = canvas();
+      drawSilhouette(canvas().getContext('2d'), canvas(), outline, slope, point => point, 300, 300, 1, 0.85, 1, depth);
+      const ctx = outline.getContext('2d');
+      return [x - 1, x, x + 1].some(px => ctx.getImageData(px + 256, 140 + 256, 1, 1).data[3] > 0);
+    }
+    assert(hasRimAt(null, 196) && hasRimAt(1, 196), 'Front contact changed the full silhouette');
+    assert(hasRimAt(0, 156) && !hasRimAt(0, 196), 'Deep cut did not move the exposed boundary');
+    assert(hasRimAt(0, 84), 'Deep cut moved the retained boundary');
+    const luminanceAt = (faces, depth, x) => {
+      const target = canvas();
+      target.width = target.height = 300;
+      const ctx = target.getContext('2d');
+      drawSilhouette(ctx, canvas(), canvas(), faces, point => point, 300, 300, 1, 0.85, 1, depth);
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.fillStyle = '#202020';
+      ctx.fillRect(0, 0, 300, 300);
+      return Math.max(...[x - 1, x, x + 1].map(px => ctx.getImageData(px, 140, 1, 1).data[0]));
+    };
+    const cropped = triangles.map(face => face.map(([x, y]) => [100 + (x - 100) / 2, y]));
+    for (const x of [84, 140, 156, 170, 185, 196]) {
+      assert(Math.abs(luminanceAt(slope, 0, x) - luminanceAt(cropped, null, x)) <= 1,
+        `Cutaway added a mark beyond the normal silhouette rendering at x=${x}`);
+    }
+    results.textContent = 'PASS: cutaway renders the cropped silhouette with its ordinary contour and shadow.';
+  } catch (error) {
+    results.textContent = `FAIL: ${error.message}`;
+    throw error;
+  }
+</script>
+</html>

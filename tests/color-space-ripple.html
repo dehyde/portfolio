@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Named colors on a bare field</title>
+<pre id="results">Running…</pre>
+<iframe title="Story" src="../experiments/color-space/playground.html?view=story#begin" width="1000" height="760"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+frame.addEventListener('load', async () => {
+  const doc = frame.contentDocument;
+  const plot = doc.querySelector('#plot');
+  const ctx = plot.getContext('2d');
+  const scroll = doc.querySelector('#essay-scroll');
+  const begin = doc.querySelector('#begin');
+  const fillText = ctx.fillText;
+  const arc = ctx.arc;
+  let name, centerY;
+  ctx.arc = function(x, y, ...args) {
+    centerY = y;
+    return arc.call(this, x, y, ...args);
+  };
+  ctx.fillText = function(text, ...args) {
+    name = text;
+    return fillText.call(this, text, ...args);
+  };
+  try {
+    const names = ['Blue', 'Purple', 'Green', 'Yellow'];
+    for (const index of [1, 2, 3, 0]) {
+      scroll.scrollTop = begin.offsetTop + (begin.offsetHeight - begin.firstElementChild.offsetHeight) * (index + .4) / 4;
+      await new Promise(resolve => setTimeout(resolve, 420));
+      if (name !== names[index]) throw Error('Expected the ' + names[index] + ' label');
+      const scale = ctx.getTransform().d;
+      const {width, height} = plot;
+      const {data} = ctx.getImageData(0, 0, width, height);
+      for (let y = 0; y < height; y++) {
+        if (Math.abs(y / scale - centerY) <= 26) continue;
+        for (let i = y * width * 4 + 3; i < (y + 1) * width * 4; i += 4) {
+          if (data[i] > 0) throw Error('Unexpected drawing outside the named swatch and label');
+        }
+      }
+    }
+    document.querySelector('#results').textContent = 'PASS: each named swatch and its label appear on a bare field.';
+  } catch (error) {
+    document.querySelector('#results').textContent = 'FAIL: ' + error.message;
+  } finally {
+    ctx.arc = arc;
+    ctx.fillText = fillText;
+  }
+}, {once:true});
+</script>

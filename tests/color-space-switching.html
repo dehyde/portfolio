@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fixed color-space navigation test</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html" width="800" height="600"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+frame.addEventListener('load', async () => {
+  const doc = frame.contentDocument, win = frame.contentWindow;
+  try {
+    await new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+    const buttons = [...doc.querySelectorAll('#linked .mini')];
+    const order = buttons.map(button => button.getAttribute('aria-label')).join(',');
+    const positions = buttons.map(button => button.getBoundingClientRect().top);
+    const draw = doc.querySelector('[aria-label="Draw curve in Lab"]');
+    draw.checked = true;
+    draw.dispatchEvent(new win.Event('change', {bubbles:true}));
+    for (const name of ['HSL', 'Lab', 'RGB', 'Lab', 'HSL']) {
+      doc.querySelector('[aria-label="Edit in ' + name + '"]').click();
+      if (buttons.map(button => button.getAttribute('aria-label')).join(',') !== order) throw Error('Space order changed');
+      if (buttons.some((button, index) => button.getBoundingClientRect().top !== positions[index])) throw Error('Name position changed');
+      if (doc.querySelector('[aria-label="Edit in ' + name + '"]').getAttribute('aria-pressed') !== 'true') throw Error('Selected view not indicated');
+      if (!draw.checked) throw Error('Drawing space changed with view');
+      if (doc.querySelector('#space-title').textContent !== name) throw Error('Incorrect main space');
+      if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches && doc.querySelectorAll('.space-transition').length !== 2) throw Error('Live previews missing');
+    }
+    await new Promise(resolve => win.setTimeout(resolve, 600));
+    if (doc.querySelector('.space-transition') || doc.querySelector('#plot').style.opacity === '0') throw Error('Transition did not finish');
+    const plot = doc.querySelector('#plot');
+    const ready = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+    const key = value => plot.dispatchEvent(new win.KeyboardEvent('keydown', {key: value, cancelable: true}));
+    const wheel = deltaY => plot.dispatchEvent(new win.WheelEvent('wheel', {deltaY, cancelable: true}));
+    for (const name of ['HSL', 'Lab', 'RGB']) {
+      doc.querySelector('[aria-label="Edit in ' + name + '"]').click();
+      await new Promise(resolve => win.setTimeout(resolve, 650));
+      const baseline = plot.toDataURL();
+      key('-');
+      wheel(150);
+      await ready();
+      if (plot.toDataURL() !== baseline) throw Error(name + ' zoomed below its opening framing');
+      key('+');
+      await ready();
+      if (plot.toDataURL() !== baseline) throw Error(name + ' changed framing on the plus key');
+      wheel(-150);
+      await ready();
+      if (plot.toDataURL() !== baseline) throw Error(name + ' changed framing on wheel input');
+    }
+    document.querySelector('#results').textContent = 'PASS: fixed names, repeated transitions, and independent drawing selection.';
+  } catch (error) {
+    document.querySelector('#results').textContent = 'FAIL: ' + error.message;
+    throw error;
+  }
+});
+</script>

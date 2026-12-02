@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Slice drag test</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html?test=shift-slice" width="800" height="600"></iframe>
+<script type="module">
+  import { spaces, fromHex, positionOf, isEditablePosition } from '../experiments/color-space/model.mjs?v=free-handles';
+  import { cameraTransform } from '../experiments/color-space/camera.mjs?v=free-handles';
+  const frame = document.querySelector('iframe');
+  const results = document.querySelector('#results');
+  frame.addEventListener('load', async () => {
+    try {
+      const doc = frame.contentDocument, win = frame.contentWindow, canvas = doc.querySelector('#plot');
+      await new Promise((resolve) => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+      canvas.setPointerCapture = () => {};
+      canvas.hasPointerCapture = () => false;
+      const width = canvas.clientWidth, height = canvas.clientHeight, rect = canvas.getBoundingClientRect();
+      const scale = Math.min(width / 3.65, height / 3.35);
+      let transform;
+      const send = (type, x, y, shiftKey = false) => canvas.dispatchEvent(new win.PointerEvent(type, { shiftKey, pointerId: 1, pointerType: 'mouse', button: 0, clientX: rect.left + x, clientY: rect.top + y }));
+      const shift = (held) => doc.dispatchEvent(new win.KeyboardEvent(held ? 'keydown' : 'keyup', { key: 'Shift', shiftKey: held, bubbles: true }));
+      const hint = doc.querySelector('#drag-hint');
+      const restingHint = hint.textContent;
+      const orbitHint = doc.querySelector('#orbit-hint');
+      if (restingHint.includes('Shift') || orbitHint.hidden || doc.querySelector('.hold-hint')) throw new Error('Incorrect resting hints');
+      const expectHint = text => {
+        if (!hint.textContent.includes(text)) throw new Error('Unexpected hint: ' + hint.textContent);
+      };
+      const readCoords = () => doc.querySelector('#selection-description').textContent.split(', ').map(entry => Number(entry.split(' ')[1]));
+      for (const key of ['rgb', 'hsl', 'lab']) {
+        transform = cameraTransform({ yaw: -0.62, pitch: 0.34, zoom: 0.85 * (key === 'lab' ? 1.15 : 0.75) }, width / 2, height / 2 - (width < 600 ? 24 : 0), scale);
+        if (key !== 'rgb') {
+          doc.querySelector(`[aria-label="Edit in ${spaces[key].label}"]`).click();
+          await new Promise((resolve) => win.setTimeout(resolve, 900));
+        }
+        while (!doc.querySelector('#undo').disabled) doc.querySelector('#undo').click();
+        await new Promise((resolve) => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+        const start = transform.project(positionOf(spaces[key], fromHex('#5241C8')));
+        // Engage and release at the current position, without lifting the mouse.
+        send('pointerdown', start[0], start[1]);
+        const destination = transform.project(positionOf(spaces[key], fromHex('#FCCA67')));
+        send('pointermove', destination[0], destination[1]);
+        const moved = transform.project(spaces[key].position(readCoords()));
+        if (Math.hypot(moved[0] - destination[0], moved[1] - destination[1]) > 2) throw new Error(key + ': ordinary drag lost the pointer inside the volume');
+        expectHint('Hold Shift');
+        if (!orbitHint.hidden) throw new Error('Orbit hint stayed visible while holding an endpoint');
+        shift(true);
+        expectHint('Slice locked');
+        send('pointermove', start[0] + 1000, start[1], true);
+        const locked = transform.project(spaces[key].position(readCoords()));
+        if (Math.abs(locked[2] - moved[2]) > 0.004) throw new Error(key + ': Shift did not lock the current depth');
+        shift(false);
+        expectHint('Hold Shift');
+        const released = transform.project(spaces[key].position(readCoords()));
+        if (Math.hypot(released[0] - locked[0], released[1] - locked[1]) > 0.1) throw new Error(key + ': endpoint jumped when Shift was released');
+        send('pointermove', start[0] + 995, start[1]);
+        const resumed = transform.project(spaces[key].position(readCoords()));
+        if (Math.hypot(resumed[0] - released[0], resumed[1] - released[1]) < 1) throw new Error(key + ': free dragging did not resume after Shift release');
+        shift(true);
+        expectHint('Slice locked');
+        send('pointercancel', start[0], start[1], true);
+        if (doc.querySelector('#notice').textContent) throw new Error('Cancel displayed a notice');
+        shift(false);
+        shift(true);
+        expectHint(restingHint);
+        if (orbitHint.hidden) throw new Error('Orbit hint did not return after release');
+        shift(false);
+        await new Promise(resolve => win.requestAnimationFrame(resolve));
+        send('pointerdown', start[0], start[1], true);
+        await new Promise(resolve => win.setTimeout(resolve, 450));
+        send('pointermove', start[0] + 8, start[1], true);
+        const held = transform.project(spaces[key].position(readCoords()));
+        if (Math.hypot(held[0] - start[0] - 8, held[1] - start[1]) > 1.5) throw new Error(key + ': held endpoint lagged behind pointer');
+        send('pointermove', start[0] + 1000, start[1], true);
+        const coords = readCoords();
+        if (coords.length !== 3) throw new Error(`${key}: point was not selected`);
+        const result = transform.project(spaces[key].position(coords));
+        if (Math.hypot(result[0] - start[0], result[1] - start[1]) < 1) throw new Error(`${key}: point did not move`);
+        if (Math.abs(result[2] - start[2]) > 0.003) throw new Error(`${key}: point left its original drag plane`);
+        if (key === 'rgb' && !coords.some((value) => value < 0.1 || value > 254.9)) throw new Error('Point did not stop at the RGB boundary');
+        send('pointerup', start[0] + 1000, start[1], true);
+        expectHint(restingHint);
+        await new Promise((resolve) => win.requestAnimationFrame(resolve));
+        const space = spaces[key];
+        const original = transform.project(positionOf(space, fromHex('#A03BEC')));
+        const target = [original[0] + 360, original[1]];
+        send('pointerdown', original[0], original[1]);
+        if (!orbitHint.hidden || hint.textContent.includes('Shift')) throw new Error('Incorrect hints while holding a curve handle');
+        send('pointermove', ...target, true);
+        send('pointerup', ...target);
+        const freePosition = space.position(readCoords());
+        const free = transform.project(freePosition);
+        if (isEditablePosition(space, freePosition) || Math.hypot(free[0] - target[0], free[1] - target[1]) > 2 || Math.abs(free[2] - original[2]) > 0.01) {
+          throw new Error(`${key}: the Bézier handle did not follow the pointer beyond the gamut on its original plane`);
+        }
+        const edited = readCoords();
+        doc.querySelector('#undo').click();
+        if (!isEditablePosition(space, space.position(readCoords()))) throw new Error(`${key}: undo did not restore the handle`);
+        doc.querySelector('#redo').click();
+        if (readCoords().some((value, index) => value !== edited[index])) throw new Error(`${key}: redo did not restore the free position`);
+      }
+      results.textContent = 'PASS: Shift engages and releases during endpoint drags, idle selection ignores Shift, and handles move freely in RGB, HSL, and Lab.';
+    } catch (error) {
+      results.textContent = `FAIL: ${error.message}`;
+      throw error;
+    }
+  });
+</script>
+</html>

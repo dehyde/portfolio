@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Canvas deselection test</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html?test=endpoint-editor" width="800" height="600"></iframe>
+<script type="module">
+  import { cameraTransform } from '../experiments/color-space/camera.mjs';
+  import { spaces, fromHex, positionOf } from '../experiments/color-space/model.mjs';
+  const frame = document.querySelector('iframe');
+  const results = document.querySelector('#results');
+  frame.addEventListener('load', async () => {
+    try {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      await new Promise((resolve) => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+      const canvas = doc.querySelector('#plot');
+      const point = doc.querySelector('#swatches button:first-child');
+      const rect = canvas.getBoundingClientRect();
+      canvas.setPointerCapture = () => {};
+      canvas.hasPointerCapture = () => false;
+      const event = (type, x, y) => canvas.dispatchEvent(new win.PointerEvent(type, {
+        pointerId: 1, pointerType: 'mouse', button: 0, clientX: rect.left + x, clientY: rect.top + y,
+      }));
+      const panel = doc.querySelector('#endpoint-editor');
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const view = cameraTransform({ yaw: -0.62, pitch: 0.34, zoom: 0.6375 }, w / 2, h / 2 - (w < 600 ? 24 : 0), Math.min(w / 3.65, h / 3.35));
+      const [px, py] = view.project(positionOf(spaces.rgb, fromHex('#5241C8')));
+      event('pointerdown', px, py);
+      if (panel.hidden || point.getAttribute('aria-expanded') !== 'true' || doc.activeElement !== canvas)
+        throw new Error('A canvas endpoint should open its controller and keep pointer focus on the plot');
+      const before = doc.querySelector('#endpoint-hex').value;
+      event('pointermove', px + 12, py);
+      event('pointerup', px + 12, py);
+      if (panel.hidden || doc.querySelector('#endpoint-hex').value === before ||
+        doc.querySelector('#endpoint-hex').value !== point.querySelector('.value').textContent)
+        throw new Error('Direct controls must track the displayed color during a drag');
+      const [hx, hy] = view.project(positionOf(spaces.rgb, fromHex('#A03BEC')));
+      event('pointerdown', hx, hy);
+      event('pointerup', hx, hy);
+      if (!panel.inert || point.getAttribute('aria-expanded') === 'true') throw new Error('Diamond opened the color editor');
+      point.click();
+      if (panel.hidden || point.getAttribute('aria-expanded') !== 'true') throw new Error('Endpoint swatch did not open the editor');
+      event('pointerdown', 10, 10);
+      event('pointerup', 10, 10);
+      if (doc.querySelector('#selection-description').textContent || !doc.querySelector('#endpoint-editor').inert) throw new Error('Background click did not clear selection');
+      point.click();
+      event('pointerdown', 10, 10);
+      event('pointermove', 35, 30);
+      event('pointerup', 35, 30);
+      if (!doc.querySelector('#selection-description').textContent) throw new Error('Background drag cleared selection');
+      results.textContent = 'PASS: canvas grabs select, endpoint swatches open controls, and background clicks deselect.';
+    } catch (error) {
+      results.textContent = `FAIL: ${error.message}`;
+      throw error;
+    }
+  });
+</script>
+</html>

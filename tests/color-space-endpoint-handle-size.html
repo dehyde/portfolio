@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Endpoint channel handle size test</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html" width="1000" height="800"></iframe>
+<script type="module">
+import { spaces, fromHex, positionOf, channelGuides } from '../experiments/color-space/model.mjs';
+import { cameraTransform, homeCamera } from '../experiments/color-space/camera.mjs';
+const frame=document.querySelector('iframe');
+frame.addEventListener('load', async()=>{
+  const doc=frame.contentDocument, win=frame.contentWindow, canvas=doc.querySelector('#plot');
+  const ctx=canvas.getContext('2d'), arc=ctx.arc;
+  let radii=[];
+  ctx.arc=function(x,y,radius,...args){radii.push(radius);return arc.call(this,x,y,radius,...args)};
+  try {
+    const wait=ms=>new Promise(resolve=>win.setTimeout(resolve,ms));
+    const check=(condition,message)=>{if(!condition)throw Error(message)};
+    await wait(300);
+    canvas.setPointerCapture=()=>{};canvas.hasPointerCapture=()=>false;
+    const w=canvas.clientWidth,h=canvas.clientHeight,rect=canvas.getBoundingClientRect();
+    const view=cameraTransform({...homeCamera(),zoom:.6375},w/2,h/2-(w<600?24:0),Math.min(w/3.65,h/3.35));
+    const send=(type,x,y)=>canvas.dispatchEvent(new win.PointerEvent(type,{pointerId:1,pointerType:'mouse',button:0,clientX:rect.left+x,clientY:rect.top+y}));
+    for (const value of ['#5241C8','#FCCA67']) {
+      const color=fromHex(value), [x,y]=view.project(positionOf(spaces.rgb,color));
+      send('pointerdown',x,y);send('pointerup',x,y);
+      await wait(350);
+      const handle=channelGuides(spaces.rgb,color,view.project)[0];
+      radii=[];
+      send('pointerdown',handle.x,handle.y);
+      await wait(700);
+      check(radii.some(radius=>Math.abs(radius-21.3)<.02),value+' did not enlarge while holding its channel handle');
+      radii=[];
+      send('pointerup',handle.x,handle.y);
+      await wait(700);
+      check(radii.some(radius=>Math.abs(radius-5.3)<.02),value+' did not return to its normal size');
+    }
+    document.querySelector('#results').textContent='PASS: both endpoint colors enlarge and return during channel handle interaction.';
+  } catch(error) {document.querySelector('#results').textContent='FAIL: '+error.message;throw error}
+  finally {ctx.arc=arc}
+});
+</script>

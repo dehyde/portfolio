@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Grid transition test</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html?test=grid-transition" width="800" height="600"></iframe>
+<script type="module">
+import { spaces, fromHex, positionOf } from '../experiments/color-space/model.mjs';
+import { cameraTransform } from '../experiments/color-space/camera.mjs';
+const frame = document.querySelector('iframe');
+frame.addEventListener('load', async () => {
+  const results = document.querySelector('#results');
+  const doc = frame.contentDocument, win = frame.contentWindow;
+  const original = win.CanvasRenderingContext2D.prototype.stroke;
+  try {
+    const next = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+    await next();
+    const plot = doc.querySelector('#plot');
+    plot.setPointerCapture = () => {};
+    plot.hasPointerCapture = () => false;
+    const rect = plot.getBoundingClientRect(), w = plot.clientWidth, h = plot.clientHeight;
+    const transform = cameraTransform({yaw: -0.62, pitch: 0.34, zoom: 0.6375}, w / 2, h / 2 - (w < 600 ? 24 : 0), Math.min(w / 3.65, h / 3.35));
+    const [x, y] = transform.project(positionOf(spaces.rgb, fromHex('#5241C8')));
+    const alphas = new Set();
+    win.CanvasRenderingContext2D.prototype.stroke = function(...args) {
+      if (this.canvas !== plot && typeof this.strokeStyle === 'string' && /^#[0-9a-f]{6}$/i.test(this.strokeStyle) && this.lineWidth <= 2 && this.globalAlpha > 0.01 && this.globalAlpha < 0.7) {
+        alphas.add(Math.round(this.globalAlpha * 100));
+      }
+      return original.apply(this, args);
+    };
+    const pointer = type => plot.dispatchEvent(new win.PointerEvent(type, {pointerId: 1, button: 0, clientX: rect.left + x, clientY: rect.top + y}));
+    pointer('pointerdown');
+    await new Promise(resolve => win.setTimeout(resolve, 350));
+    if (alphas.size < 5 && !win.matchMedia('(prefers-reduced-motion: reduce)').matches) throw new Error('Grid weight did not transition through intermediate values');
+    pointer('pointerup');
+    await new Promise(resolve => win.setTimeout(resolve, 250));
+    results.textContent = 'PASS: the held grid changes through intermediate pixel-aligned weights.';
+  } catch (error) {
+    results.textContent = 'FAIL: ' + error.message;
+    throw error;
+  } finally {
+    win.CanvasRenderingContext2D.prototype.stroke = original;
+  }
+});
+</script>

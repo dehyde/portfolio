@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Point drag grid test</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html?test=shift-slice" width="800" height="600"></iframe>
+<script type="module">
+  import { spaces, fromHex, positionOf } from '../experiments/color-space/model.mjs';
+  import { cameraTransform } from '../experiments/color-space/camera.mjs';
+  const frame = document.querySelector('iframe');
+  const results = document.querySelector('#results');
+  frame.addEventListener('load', async () => {
+    try {
+      const doc = frame.contentDocument, win = frame.contentWindow, canvas = doc.querySelector('#plot');
+      const nextFrame = () => new Promise((resolve) => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+      await nextFrame();
+      const radii = [];
+      const labels = [];
+      const restingPluses = new Map();
+      const enlargedPluses = new Map();
+      const outlineOpacities = [];
+      const outlineCorners = new WeakMap();
+      const outlineFrames = [];
+      const coloredDiscs = [];
+      let roundedCorners = 0;
+      let lastMainArc;
+      let gridLayer;
+      let stemStart, stemEnd;
+      let normalStrokeCount = 0;
+      const original = win.CanvasRenderingContext2D.prototype.stroke;
+      const originalClear = win.CanvasRenderingContext2D.prototype.clearRect;
+      const originalCorner = win.Path2D.prototype.quadraticCurveTo;
+      const originalMove = win.CanvasRenderingContext2D.prototype.moveTo;
+      const originalLine = win.CanvasRenderingContext2D.prototype.lineTo;
+      const originalArc = win.CanvasRenderingContext2D.prototype.arc;
+      const originalFill = win.CanvasRenderingContext2D.prototype.fill;
+      const originalText = win.CanvasRenderingContext2D.prototype.fillText;
+      win.CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+        if (this === gridLayer) {
+          enlargedPluses.clear();
+        }
+        return originalClear.apply(this, args);
+      };
+      win.Path2D.prototype.quadraticCurveTo = function (...args) {
+        roundedCorners++;
+        if (!outlineCorners.has(this)) outlineCorners.set(this, []);
+        outlineCorners.get(this).push(args.slice(0, 2));
+        return originalCorner.apply(this, args);
+      };
+      win.CanvasRenderingContext2D.prototype.moveTo = function (x, y) {
+        if (this.canvas !== canvas) stemStart = [x, y];
+        return originalMove.call(this, x, y);
+      };
+      win.CanvasRenderingContext2D.prototype.lineTo = function (x, y) {
+        if (this.canvas !== canvas) stemEnd = [x, y];
+        return originalLine.call(this, x, y);
+      };
+      win.CanvasRenderingContext2D.prototype.stroke = function (...args) {
+        const recordPlus = (pluses) => {
+          const [x, top] = stemStart;
+          const bottom = stemEnd[1];
+          const y = (top + bottom) / 2;
+          const key = this.strokeStyle;
+          pluses.set(key, { x, y, length: bottom - top, width: this.lineWidth, color: this.strokeStyle, opacity: this.globalAlpha });
+        };
+        if (this === gridLayer && !args.length) recordPlus(enlargedPluses);
+        if (this === gridLayer && args[0] instanceof win.Path2D && Math.abs(this.lineWidth - 1.1) < 0.001) {
+          outlineOpacities.push(this.globalAlpha);
+          const corners = outlineCorners.get(args[0]);
+          if (corners?.length && corners !== outlineFrames.at(-1)) outlineFrames.push(corners);
+        }
+        if (this.canvas !== canvas && this.canvas.width === canvas.width && this.lineCap === 'butt' && Math.abs(this.globalAlpha - 0.45) < 0.01) {
+          gridLayer ??= this;
+          if (this === gridLayer) {
+            normalStrokeCount++;
+            recordPlus(restingPluses);
+          }
+        }
+        return original.apply(this, args);
+      };
+      win.CanvasRenderingContext2D.prototype.arc = function (...args) {
+        radii.push(args[2]);
+        if (this.canvas === canvas) lastMainArc = args;
+        return originalArc.apply(this, args);
+      };
+      win.CanvasRenderingContext2D.prototype.fill = function (...args) {
+        if (this.canvas === canvas && lastMainArc) {
+          coloredDiscs.push({ color: this.fillStyle, radius: lastMainArc[2] });
+          lastMainArc = null;
+        }
+        return originalFill.apply(this, args);
+      };
+      win.CanvasRenderingContext2D.prototype.fillText = function (...args) { labels.push(args[0]); return originalText.apply(this, args); };
+      // Read the reference layer alone so the silhouette and palette cannot affect coverage.
+      doc.querySelector('#silhouette').click();
+      await nextFrame();
+      if (!gridLayer) throw new Error('Could not find the rendered grid');
+      const { width: layerWidth, height: layerHeight } = gridLayer.canvas;
+      const dpi = gridLayer.getTransform().a;
+      const gridPixels = () => gridLayer.getImageData(0, 0, layerWidth, layerHeight).data;
+      const restingGrid = gridPixels();
+      const paintedAlpha = (pixels, centers) => {
+        let sum = 0;
+        for (const [x, y] of centers) {
+          const minX = Math.max(0, Math.floor((x - 4) * dpi));
+          const maxX = Math.min(layerWidth, Math.ceil((x + 4) * dpi));
+          const minY = Math.max(0, Math.floor((y - 4) * dpi));
+          const maxY = Math.min(layerHeight, Math.ceil((y + 4) * dpi));
+          for (let row = minY; row < maxY; row++) {
+            for (let col = minX; col < maxX; col++) sum += pixels[(row * layerWidth + col) * 4 + 3];
+          }
+        }
+        return sum;
+      };
+      canvas.setPointerCapture = () => {};
+      canvas.hasPointerCapture = () => false;
+      const width = canvas.clientWidth, height = canvas.clientHeight, rect = canvas.getBoundingClientRect();
+      const scale = Math.min(width / 3.65, height / 3.35);
+      const projection = cameraTransform({ yaw: -0.62, pitch: 0.34, zoom: 0.6375 }, width / 2, height / 2 - (width < 600 ? 24 : 0), scale);
+      const origin = projection.atDepth(0, 0, 0);
+      const across = projection.atDepth(1, 0, 0);
+      const down = projection.atDepth(0, 1, 0);
+      const faceSlopes = origin.map((value, i) => Math.hypot(across[i] - value, down[i] - value));
+      const edgeDistance = (x, y, depth) => Math.min(...projection.atDepth(x, y, depth)
+        .map((axis, i) => (1 - Math.abs(axis)) / faceSlopes[i]));
+      const front = spaces.rgb.boundarySurface().flat().map(projection.project)
+        .reduce((nearest, point) => point[2] > nearest[2] ? point : nearest);
+      const outlineDistanceFromFront = (corners) => Math.max(...corners
+        .map(([x, y]) => Math.hypot(x - front[0], y - front[1])));
+      const reducedMotion = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      for (const [color, endpoint] of [['#5241C8', true], ['#A03BEC', false], ['#FCCA67', true]]) {
+        const [x, y, depth] = projection.project(positionOf(spaces.rgb, fromHex(color)));
+        const event = (type) => canvas.dispatchEvent(new win.PointerEvent(type, { shiftKey: endpoint, pointerId: 1, pointerType: 'mouse', button: 0, clientX: rect.left + x, clientY: rect.top + y }));
+        radii.length = 0;
+        labels.length = 0;
+        enlargedPluses.clear();
+        outlineOpacities.length = 0;
+        outlineFrames.length = 0;
+        coloredDiscs.length = 0;
+        roundedCorners = 0;
+        event('pointerdown');
+        await new Promise((resolve) => win.setTimeout(resolve, 460));
+        if (endpoint) {
+          if (!coloredDiscs.some(({ color: fill, radius }) => fill.toUpperCase() === color && Math.abs(radius - 21.3) < 0.01)) throw new Error('The held endpoint color circle did not reach its larger size');
+          if (!reducedMotion && (outlineFrames.length < 3 ||
+            outlineDistanceFromFront(outlineFrames[0]) >= 0.7 * outlineDistanceFromFront(outlineFrames.at(-1)))) {
+            throw new Error('The slice did not travel in from the front of the gamut');
+          }
+          const interior = [...restingPluses].filter(([, { x, y }]) =>
+            edgeDistance(x, y, depth) > 34
+          );
+          if (!interior.length || !enlargedPluses.size) throw new Error('Could not find the slice interior');
+          for (const [key] of interior) {
+            const enlarged = enlargedPluses.get(key);
+            if (!enlarged || enlarged.length < 19 || enlarged.width < 14) throw new Error('Interior pluses leave too much empty space');
+          }
+          let tapered = false;
+          for (const [key, plus] of enlargedPluses) {
+            const distance = edgeDistance(plus.x, plus.y, depth);
+            if (distance < 0) continue;
+            if (restingPluses.get(key)?.color !== plus.color) throw new Error(`Grid plus ${key} moved or changed color`);
+            if (plus.opacity > 0.32) throw new Error('Drag slice pluses are too opaque');
+            if (distance - Math.hypot(plus.length / 2, plus.width / 2) < 5) throw new Error('A plus touches the slice outline');
+            if (distance < 25 && plus.width < 17 && plus.length < 23) tapered = true;
+          }
+          if (!tapered) throw new Error('Pluses near the slice edge did not taper');
+          if (!roundedCorners) throw new Error('The slice outline has square corners');
+          const outlineOpacity = Math.max(...outlineOpacities);
+          if (Math.abs(outlineOpacity - 0.06) > 0.001) throw new Error('The slice outline did not reach the intended transparency');
+          if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches && !outlineOpacities.some((value) => value > 0 && value < outlineOpacity)) throw new Error('Slice outline did not fade in');
+          const outside = [...enlargedPluses.values()].filter(plus => edgeDistance(plus.x, plus.y, depth) < -5);
+          if (!outside.length || outside.some(plus => plus.length > 3 || plus.opacity > 0.21)) throw new Error('Outer pluses did not shrink and dim');
+          const centers = outside.map(({x,y}) => [x,y]);
+          const rest = paintedAlpha(restingGrid, centers), held = paintedAlpha(gridPixels(), centers);
+          if (!(held > 0 && held < rest * 0.5)) throw new Error('Inactive marks need lower painted alpha');
+        } else {
+          if (outlineOpacities.length || !enlargedPluses.size) throw new Error('Incorrect free-handle grid');
+          const centers = [...restingPluses.values()].map(({x,y}) => [x,y]);
+          if (paintedAlpha(gridPixels(), centers) <= paintedAlpha(restingGrid, centers)) throw new Error('Free-handle grid lost emphasis');
+        }
+        if (endpoint && !reducedMotion && !radii.some((value) => value > 9 && value < 24)) throw new Error('Endpoint size did not animate');
+        if (!endpoint && radii.some((value) => Math.abs(value - 24.5) < 0.01)) throw new Error('Curve handle incorrectly enlarged');
+        if (labels.some((label) => ['R', 'G', 'B'].includes(label))) throw new Error('Channel handles remained visible while holding a point');
+        radii.length = 0;
+        labels.length = 0;
+        normalStrokeCount = 0;
+        event('pointerup');
+        await new Promise((resolve) => win.setTimeout(resolve, 460));
+        if (endpoint) {
+          const releasedGrid = gridPixels();
+          const remainingSurface = releasedGrid.some((value, index) => index % 4 === 3 && value > 80 && restingGrid[index] === 0);
+          if (remainingSurface) throw new Error('The drag surface did not fade out completely');
+        }
+        if (!normalStrokeCount) throw new Error('Grid did not return to normal weight');
+        if (endpoint && !radii.some((value) => Math.abs(value - 8.5) < 0.01)) throw new Error('Endpoint did not return to normal size');
+        if (!labels.some((label) => ['R', 'G', 'B'].includes(label))) throw new Error('Channel handles did not return after release');
+      }
+      // Compare consecutive rendered grid frames at the exact moment Shift changes.
+      if (!reducedMotion) {
+        const [x, y] = projection.project(positionOf(spaces.rgb, fromHex('#5241C8')));
+        const pointer = type => canvas.dispatchEvent(new win.PointerEvent(type, {
+          pointerId: 3, button: 0, clientX: rect.left + x, clientY: rect.top + y,
+        }));
+        const firstPaint = () => new Promise(resolve => win.requestAnimationFrame(resolve));
+        const wait = ms => new Promise(resolve => win.setTimeout(resolve, ms));
+        const change = (a, b) => {
+          let sum = 0;
+          for (let i = 3; i < a.length; i += 4) sum += Math.abs(a[i] - b[i]);
+          return sum;
+        };
+        const toggleShift = async (held, tolerance = 200) => {
+          const before = gridPixels();
+          doc.dispatchEvent(new win.KeyboardEvent(held ? 'keydown' : 'keyup', {
+            key: 'Shift', shiftKey: held, bubbles: true,
+          }));
+          await firstPaint();
+          const delta = change(before, gridPixels());
+          if (delta > tolerance) throw new Error(`Grid jumped on Shift ${held ? 'press' : 'release'}: ${delta} vs ${tolerance}`);
+        };
+        pointer('pointerdown');
+        await wait(260);
+        const heldGrid = gridPixels();
+        await toggleShift(true);
+        await wait(550);
+        const fullySliced = gridPixels();
+        const fullChange = change(heldGrid, fullySliced);
+        if (!fullChange) throw new Error('Grid did not enter slice mode');
+        outlineFrames.length = 0;
+        await toggleShift(false);
+        await wait(400);
+        if (outlineFrames.length < 3 || outlineDistanceFromFront(outlineFrames.at(-1)) >= outlineDistanceFromFront(outlineFrames[0]) * 0.8) {
+          throw new Error('The slice did not sweep back toward the front on Shift release');
+        }
+        await toggleShift(true);
+        await wait(135);
+        const middle = gridPixels();
+        // Marks already crossed by the moving rim can continue to ease on this frame.
+        await toggleShift(false, fullChange * 0.12);
+        await wait(60);
+        await toggleShift(true, fullChange * 0.12);
+        await wait(550);
+        const sliced = gridPixels();
+        if (!change(heldGrid, middle) || !change(middle, sliced)) throw new Error('Missing intermediate grid appearance');
+        await toggleShift(false);
+        await wait(400);
+        if (change(heldGrid, gridPixels()) > 200) throw new Error('Shift release did not restore the held grid');
+        pointer('pointerup');
+        await wait(260);
+      }
+      // Compare only the silhouette pixels while holding the same endpoint in both modes.
+      doc.querySelector('#silhouette').click();
+      const cloud = doc.querySelector('#point-cloud');
+      cloud.value = 'off';
+      cloud.dispatchEvent(new win.Event('change'));
+      await nextFrame();
+      const full = gridPixels();
+      const difference = () => gridPixels().reduce((sum, value, i) =>
+        sum + (i % 4 === 3 && Math.abs(value - full[i]) > 2 ? 1 : 0), 0);
+      const cutaway = doc.querySelector('#cutaway');
+      const [px, py, endDepth] = projection.project(positionOf(spaces.rgb, fromHex('#FCCA67')));
+      const press = (type) => canvas.dispatchEvent(new win.PointerEvent(type, {
+        shiftKey: true, pointerId: 2, pointerType: 'mouse', button: 0, clientX: rect.left + px, clientY: rect.top + py,
+      }));
+      if (cutaway.getAttribute('aria-pressed') !== 'true') throw new Error('Cutaway should start enabled');
+      for (const cut of [false, true]) {
+        cutaway.click();
+        press('pointerdown');
+        await new Promise(resolve => win.setTimeout(resolve, 550));
+        if (cut ? difference() < 50 : difference() !== 0) throw new Error('Silhouette comparison failed during hold');
+        if (cut) {
+          const silhouetteOnly = gridPixels();
+          cloud.value = 'grid';
+          cloud.dispatchEvent(new win.Event('change'));
+          await nextFrame();
+          const withGrid = gridPixels();
+          let outside = 0, insidePainted = 0;
+          for (const { x, y } of restingPluses.values()) {
+            // Intersect this camera ray with the slightly padded cube behind the cutting plane.
+            const base = projection.atDepth(x, y, 0);
+            const unit = projection.atDepth(x, y, 1);
+            let near = endDepth, far = -Infinity;
+            for (let axis = 0; axis < 3; axis++) {
+              const direction = unit[axis] - base[axis];
+              const a = (-1.02 - base[axis]) / direction;
+              const b = (1.02 - base[axis]) / direction;
+              far = Math.max(far, Math.min(a, b));
+              near = Math.min(near, Math.max(a, b));
+            }
+            const i = (Math.floor(y * dpi) * layerWidth + Math.floor(x * dpi)) * 4 + 3;
+            const delta = Math.abs(withGrid[i] - silhouetteOnly[i]);
+            if (far > near) {
+              outside++;
+              if (delta > 2) throw new Error('Grid mark visible outside the cut silhouette');
+            } else if (delta > 10) insidePainted++;
+          }
+          if (!outside || !insidePainted) throw new Error('Could not verify both sides of the grid clip');
+          cloud.value = 'off';
+          cloud.dispatchEvent(new win.Event('change'));
+        }
+        press('pointerup');
+        await new Promise(resolve => win.setTimeout(resolve, 350));
+        if (difference() !== 0) throw new Error('Release did not restore the full silhouette');
+      }
+      win.CanvasRenderingContext2D.prototype.stroke = original;
+      win.CanvasRenderingContext2D.prototype.clearRect = originalClear;
+      win.Path2D.prototype.quadraticCurveTo = originalCorner;
+      win.CanvasRenderingContext2D.prototype.moveTo = originalMove;
+      win.CanvasRenderingContext2D.prototype.lineTo = originalLine;
+      win.CanvasRenderingContext2D.prototype.arc = originalArc;
+      win.CanvasRenderingContext2D.prototype.fill = originalFill;
+      win.CanvasRenderingContext2D.prototype.fillText = originalText;
+      results.textContent = 'PASS: grid transitions preserve the displayed frame on Shift press, release, and reversal. Slice geometry and cutaway checks passed.';
+    } catch (error) {
+      results.textContent = `FAIL: ${error.message}`;
+      throw error;
+    }
+  });
+</script>
+</html>

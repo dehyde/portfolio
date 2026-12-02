@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Axis fade during point and channel drags</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html" width="1000" height="800"></iframe>
+<script type="module">
+import { spaces, fromHex, positionOf, channelGuides } from '../experiments/color-space/model.mjs';
+import { homeCamera, cameraTransform } from '../experiments/color-space/camera.mjs';
+const frame = document.querySelector('iframe');
+frame.addEventListener('load', async () => {
+  const doc=frame.contentDocument, win=frame.contentWindow, canvas=doc.querySelector('#plot');
+  const ctx=canvas.getContext('2d'), stroke=ctx.stroke, fillText=ctx.fillText, clearRect=ctx.clearRect;
+  let axes=[], labels=[], curves=[], latestLabels=[];
+  ctx.clearRect=function(...args) { latestLabels=[]; return clearRect.apply(this,args); };
+  ctx.stroke=function(...args) {
+    if (this.strokeStyle instanceof win.CanvasGradient) axes.push(this.globalAlpha);
+    if (Math.abs(this.lineWidth - 5.8) < .01 && typeof this.strokeStyle === 'string' && /^#[0-9a-f]{6}$/i.test(this.strokeStyle)) curves.push(this.globalAlpha);
+    return stroke.apply(this,args);
+  };
+  ctx.fillText=function(...args) {
+    if (['Red','Green','Blue'].includes(args[0])) { labels.push(this.globalAlpha); latestLabels.push(this.globalAlpha); }
+    return fillText.apply(this,args);
+  };
+  try {
+    const wait=ms=>new Promise(resolve=>win.setTimeout(resolve,ms));
+    const check=(condition,message)=>{if(!condition)throw Error(message)};
+    await wait(400);
+    canvas.setPointerCapture=()=>{}; canvas.hasPointerCapture=()=>false;
+    const w=canvas.clientWidth,h=canvas.clientHeight,rect=canvas.getBoundingClientRect();
+    const view=cameraTransform({...homeCamera(),zoom:.6375},w/2,h/2-(w<600?24:0),Math.min(w/3.65,h/3.35));
+    const pointer=(type,x,y)=>canvas.dispatchEvent(new win.PointerEvent(type,{pointerId:1,pointerType:'mouse',button:0,clientX:rect.left+x,clientY:rect.top+y}));
+    check(labels.some(a=>a===1),'Axis labels missing at rest');
+    for (const color of ['#5241C8','#A03BEC']) {
+      const rgb=fromHex(color), [x,y]=view.project(positionOf(spaces.rgb,rgb));
+      for (const mode of ['point','channel']) {
+        if (mode==='channel') {
+          pointer('pointerdown',x,y); pointer('pointerup',x,y);
+          await wait(350);
+        }
+        const guide=channelGuides(spaces.rgb,rgb,view.project)[0];
+        const [px,py]=mode==='point'?[x,y]:[guide.x,guide.y];
+        axes=[];labels=[];curves=[];
+        pointer('pointerdown',px,py);
+        await wait(700);
+        check(axes.some(a=>Math.abs(a-.4)<.01),color+' '+mode+' did not dim axes');
+        check(latestLabels.length === 0,color+' '+mode+' left labels visible');
+        check(curves.length && curves.every(a=>a===1),'Curve opacity changed');
+        if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) check(axes.some(a=>a>.41&&a<.99),'Axis opacity did not animate');
+        axes=[];labels=[];
+        pointer('pointerup',px,py);
+        await wait(700);
+        check(axes.some(a=>a===1) && labels.some(a=>a===1),color+' '+mode+' did not restore axes and labels');
+      }
+    }
+    document.querySelector('#results').textContent='PASS: point and channel drags fade axes, hide labels, and restore both on release.';
+  } catch(error) {
+    document.querySelector('#results').textContent='FAIL: '+error.message;
+    throw error;
+  } finally {ctx.stroke=stroke;ctx.fillText=fillText;ctx.clearRect=clearRect}
+});
+</script>

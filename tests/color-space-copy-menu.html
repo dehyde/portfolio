@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Palette copy controls</title>
+<pre id="results">Running…</pre>
+<iframe title="Playground" src="../experiments/color-space/playground.html" width="1000" height="760"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+frame.addEventListener('load', async () => {
+  const doc = frame.contentDocument, win = frame.contentWindow;
+  const copy = doc.querySelector('.palette-copy');
+  const summary = copy.querySelector('summary');
+  let copied;
+  Object.defineProperty(win.navigator, 'clipboard', { configurable: true, value: { writeText: async value => { copied = value; } } });
+  const check = (condition, message) => { if (!condition) throw Error(message); };
+  try {
+    const formats = root => [...root.querySelectorAll('button[data-export]')].map(b => b.dataset.export);
+    check(formats(copy).join() === formats(doc.querySelector('.copy-action .export-menu')).join(), 'Both menus should offer the same formats');
+    doc.querySelector('#color-increase').click();
+    const colors = [...doc.querySelectorAll('.swatch .value')].map(el => el.textContent);
+    for (const format of ['css', 'json']) {
+      summary.focus();
+      summary.click();
+      check(copy.open, 'Copy palette should open the format menu');
+      copy.querySelector('[data-export="' + format + '"]').click();
+      await Promise.resolve();
+      check(!copy.open && doc.activeElement === summary, 'Choosing a format should return focus to Copy palette');
+      if (format === 'json') check(JSON.parse(copied).join() === colors.join(), 'JSON should include the current swatches');
+      else check(colors.every((c, i) => copied.includes('--color-' + (i + 1) + ': ' + c + ';')), 'CSS should include the current swatches');
+    }
+    summary.click();
+    summary.dispatchEvent(new win.KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
+    check(!copy.open, 'Escape should close the menu');
+    document.querySelector('#results').textContent = 'PASS: both palette export formats, live colors and keyboard dismissal.';
+  } catch (error) { document.querySelector('#results').textContent = 'FAIL: ' + error.message; }
+});
+</script>

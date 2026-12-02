@@ -1,0 +1,637 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Guided states in the live Color Coordinates studio</title>
+<pre id="results">Running…</pre>
+<iframe title="Guided studio" src="../experiments/color-space/playground.html?view=story" width="1080" height="760"></iframe>
+<script type="module">
+import { fromHex, positionOf, spaces, hex } from '../experiments/color-space/model.mjs?v=no-hue-badge';
+import { cameraTransform } from '../experiments/color-space/camera.mjs?v=no-hue-badge';
+const frame = document.querySelector('iframe');
+const assert = (condition, message) => { if (!condition) throw new Error(message); };
+frame.addEventListener('load', async () => {
+  try {
+    const win = frame.contentWindow, doc = frame.contentDocument;
+    const plot = doc.querySelector('#plot'), scroll = doc.querySelector('#essay-scroll');
+    const ready = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+    function chapterPosition(id, beat = 0) {
+      const chapter = doc.getElementById(id);
+      const height = chapter.firstElementChild?.offsetHeight ?? scroll.clientHeight;
+      const hold = chapter.offsetHeight - height;
+      const reading = Math.max(0, height - scroll.clientHeight);
+      return chapter.offsetTop + (beat ? reading + hold * beat : 0);
+    }
+    async function visit(id, beat) { scroll.scrollTop = chapterPosition(id, beat); await ready(); }
+    const coordinateChapters = [...scroll.querySelectorAll('section')].filter(section =>
+      /\bcoordinates\b/i.test(section.querySelector('p')?.textContent ?? ''));
+    assert(coordinateChapters.map(section => section.id).join() === 'lightness,rgb-blue',
+      'Introduce coordinates as each color space gains its third dimension');
+    const count = () => doc.querySelectorAll('#swatches .value').length;
+    assert(doc.querySelector('main').inert && !doc.querySelector('iframe'), 'Story did not start in the live studio');
+    const demoArrow = doc.querySelector('#story-cursor');
+    const pointer = (x, y) => win.dispatchEvent(new win.PointerEvent('pointermove', {
+      pointerType: 'mouse', clientX: x, clientY: y,
+    }));
+    const hotspot = () => [parseFloat(demoArrow.style.left), parseFloat(demoArrow.style.top)];
+    const ctx = plot.getContext('2d');
+    const printed = ctx.fillText, arcAtName = ctx.arc;
+    let point, radius;
+    const radii = [];
+    ctx.arc = function(x, y, r, ...args) {
+      point = [x, y];
+      radius = r;
+      radii.push(r);
+      return arcAtName.call(this, x, y, r, ...args);
+    };
+    const labels = [];
+    ctx.fillText = function(value, x, y, ...args) {
+      labels.push({ value, point, radius, x, y, font: this.font, opacity: this.globalAlpha, size: parseFloat(this.font.match(/[\d.]+px/)[0]) });
+      return printed.call(this, value, x, y, ...args);
+    };
+    async function readLabel(chapter, beat, value) {
+      labels.length = 0;
+      await visit(chapter, beat);
+      for (let i = 0; !labels.some(label => label.value === value) && i < 16; i++) await ready();
+      const label = labels.findLast(label => label.value === value);
+      assert(label, 'Missing story label: ' + value);
+      return label;
+    }
+    const reduced = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const names = ['Blue', 'Purple', 'Green', 'Yellow'];
+    const hueValues = [240, 280, 120, 60];
+    for (const chapter of ['begin', 'values']) {
+      assert(chapterPosition(chapter, .25) - chapterPosition(chapter) >= .95 * scroll.clientHeight,
+        'Each color should have roughly one viewport of scroll travel');
+    }
+    const positions = [];
+    async function circleAt(beat) {
+      const clear = ctx.clearRect;
+      ctx.clearRect = function(...args) {
+        labels.length = radii.length = 0;
+        return clear.apply(this, args);
+      };
+      try {
+        await visit('begin', beat);
+        await ready();
+      } finally {
+        ctx.clearRect = clear;
+      }
+      const [outer, white, fill] = radii.slice(-3);
+      assert(Math.abs(outer - white - 1.3) < .01 && Math.abs(white - fill - 1.9) < .01,
+        'Both rims must retain their width during growth and contraction');
+      return fill;
+    }
+    if (!reduced) {
+      const seed = await circleAt(.012);
+      assert(seed > 5.3 && seed < 13 && !labels.length, 'Blue must grow before its label arrives');
+    }
+    for (const [i, name] of names.entries()) {
+      const label = await readLabel('begin', (i + .4) / 4, name);
+      assert(Math.abs(label.radius - 21.3) < .01 && label.size === 14 && label.font.includes('Nunito Sans'),
+        'Names need a focused endpoint and compact tag typography');
+      assert(Math.abs(label.y - label.point[1] - 2) < .01, 'The label baseline must sit two pixels below the tag midpoint');
+      positions.push(label.point.join());
+      if (!reduced) {
+        const arriving = await readLabel('begin', (i + .28) / 4, name);
+        const remainingSlide = Math.abs(label.x - arriving.x);
+        assert(Math.abs(remainingSlide - 3 * (1 - arriving.opacity)) < .1,
+          'The name should travel three pixels from a fixed anchor as its swatch grows');
+      }
+      if (!reduced && i < 3) {
+        const held = await readLabel('begin', (i + .73) / 4, name);
+        assert(held.opacity > .99, 'Keep the name fully readable through most of the color’s turn');
+        const shrinking = await circleAt((i + .94) / 4);
+        assert(shrinking < label.radius * .55 && point.join() === positions[i] && !labels.length,
+          'The label must leave before its stationary swatch contracts');
+      }
+      if (!reduced && i > 0) {
+        const growing = await circleAt((i + .09) / 4);
+        assert(growing > label.radius * .45 && growing < label.radius * .65 && !labels.length,
+          'The point should grow quickly before its tag arrives');
+        const settling = await readLabel('begin', (i + .28) / 4, name);
+        assert(settling.radius > label.radius * .95 && settling.radius < label.radius && settling.size === 14 && settling.opacity > .25 && settling.opacity < .75,
+          'The complete tag should arrive at its finished size as the circle settles');
+      }
+    }
+    assert(new Set(positions).size === 4, 'Named points shared a position');
+    const [greenX, greenY] = positions[2].split(',').map(Number);
+    const dpr = plot.width / plot.clientWidth;
+    const greenSite = () => [...ctx.getImageData(Math.round(greenX * dpr), Math.round(greenY * dpr), 1, 1).data].join();
+    const bare = greenSite();
+    if (!reduced) {
+      for (const beat of [.0425, .066, .0425]) {
+        const incoming = await readLabel('values', beat, 'Hue 60');
+        const outgoing = labels.findLast(label => label.value === 'Yellow');
+        assert(outgoing && Math.abs(incoming.y - outgoing.y - 24) < .1,
+          'Yellow and Hue 60 must travel through one label window');
+        assert(outgoing.y < incoming.point[1] && incoming.y > incoming.point[1] && incoming.point.join() === positions[3],
+          'The label roll must leave the yellow endpoint in place');
+      }
+    }
+    for (let i = 3; i >= 0; i--) {
+      const label = await readLabel('values', (3 - i + .4) / 4, 'Hue ' + hueValues[i]);
+      assert(label.point.join() === positions[i], 'The numbered hue moved from its named position');
+    }
+    assert(greenSite() === bare, 'Ring appeared during the values chapter');
+    await readLabel('hue', .13, 'Hue 240');
+    assert(greenSite() !== bare, 'Wheel missed the earlier green position');
+    if (!reduced) {
+      const middle = chapterPosition('hue', .555);
+      async function hueAfterScroll(top) {
+        labels.length = 0;
+        scroll.scrollTop = top;
+        await ready();
+        for (let i = 0; !labels.some(label => /^Hue \d+$/.test(label.value)) && i < 16; i++) await ready();
+        return Number(labels.findLast(label => /^Hue \d+$/.test(label.value)).value.slice(4));
+      }
+      const from = await hueAfterScroll(middle);
+      const to = await hueAfterScroll(middle + 100);
+      const change = (360 + to - from) % 360;
+      assert(change > 0 && change <= 40, '100 scroll pixels moved the hue too far: ' + change);
+      assert(await hueAfterScroll(middle) === from, 'Reverse scrolling missed the original hue');
+      const travel = id => chapterPosition(id, .88) - chapterPosition(id, .23);
+      assert(Math.abs(travel('saturation') - travel('hue')) < 1, 'The trip to gray should span the same scroll distance as the wheel turn');
+      assert(Math.abs(travel('lightness') - travel('hue')) < 1, 'Lightness should share the slower scroll interval');
+      for (const [beat, label] of [[.23, 'S 100%'], [.295, 'S 97%'], [.555, 'S 50%'],
+        [.815, 'S 3%'], [.89, 'Gray · 0% saturation'], [.555, 'S 50%'], [.23, 'S 100%']]) {
+        await readLabel('saturation', beat, label);
+      }
+    }
+    const axisGradient = ctx.createLinearGradient;
+    let diameterSegments = 0;
+    ctx.createLinearGradient = function(x0, y0, x1, y1) {
+      if (Math.abs(y1 - y0) < .01 && Math.abs(x1 - x0) > 1 &&
+        Math.abs(y0 - plot.clientHeight / 2) < .1) diameterSegments++;
+      return axisGradient.call(this, x0, y0, x1, y1);
+    };
+    const strokeRail = ctx.stroke;
+    const railColors = new Set();
+    ctx.stroke = function(...args) {
+      if (this.lineWidth === 2.75) railColors.add(this.strokeStyle);
+      return strokeRail.apply(this, args);
+    };
+    for (const beat of [.6, .885, .45]) {
+      railColors.clear();
+      await visit('saturation', beat);
+      await ready();
+      assert(railColors.size >= 100 && railColors.has('#0000ff'),
+        'The saturation rail should show a continuous range to the original blue even at gray and on reverse scroll');
+    }
+    ctx.stroke = strokeRail;
+    assert(diameterSegments === 0, 'The flat saturation disk should leave the horizontal diameter clear');
+    await visit('lightness', .05);
+    await ready();
+    assert(diameterSegments >= 48, 'The saturation diameter must return in the volume');
+    ctx.createLinearGradient = axisGradient;
+    await readLabel('begin', .86, 'Yellow');
+    assert(greenSite() === bare, 'Wheel remained when scrolling back to names');
+    Object.assign(ctx, { fillText: printed, arc: arcAtName });
+    if (!reduced) {
+      const nextChapter = doc.querySelector('#begin a');
+      nextChapter.click();
+      assert(scroll.scrollTop < chapterPosition('values'), 'Story link jumped straight to its destination');
+      for (let i = 0; scroll.scrollTop !== chapterPosition('values') && i < 60; i++) await ready();
+      assert(scroll.scrollTop === chapterPosition('values'), 'Story link missed its destination');
+      await visit('hue');
+      const caption = doc.querySelector('#hue h2');
+      const readingPosition = caption.getBoundingClientRect().top;
+      const context = plot.getContext('2d');
+      const { arc, clearRect, fillText, stroke } = context;
+      let endpoint;
+      context.arc = function(x, y, radius, ...args) {
+        if (Math.abs(radius - 5.3) < .01) endpoint = [x, y];
+        return arc.call(this, x, y, radius, ...args);
+      };
+      let hueHandle = false, hueRail = false, heldHue = false;
+      context.clearRect = function(...args) {
+        hueHandle = hueRail = heldHue = false;
+        return clearRect.apply(this, args);
+      };
+      context.fillText = function(text, ...args) {
+        if (/^Hue \d+$/.test(text) && hueRail && !hueHandle && text !== 'Hue 240') heldHue = true;
+        if (text === 'H') {
+          if (this.font.includes('9px')) hueHandle = true;
+        }
+        return fillText.call(this, text, ...args);
+      };
+      context.stroke = function(...args) {
+        if (this.lineWidth === 2.75) hueRail = true;
+        return stroke.apply(this, args);
+      };
+      pointer(76, 96);
+      const hidden = new Promise(resolve => {
+        const observer = new win.MutationObserver(() => {
+          if (demoArrow.hidden) return;
+          observer.disconnect();
+          resolve(hotspot());
+        });
+        observer.observe(demoArrow, { attributeFilter: ['hidden'] });
+      });
+      scroll.scrollTop = chapterPosition('hue', .17);
+      const startingPoint = await hidden;
+      assert(startingPoint.join() === '76,96', 'Demo cursor did not start at the system pointer');
+      assert(win.getComputedStyle(scroll).cursor === 'none', 'System pointer was visible during the demo');
+      for (let i = 0; !hueHandle && i < 60; i++) await ready();
+      assert(hueHandle, 'The hue handle was hidden before the demo grabbed it');
+      const beforeGrab = endpoint;
+      assert(beforeGrab && demoArrow.dataset.shape === 'default', 'Test must start during cursor approach');
+      scroll.scrollTop = chapterPosition('hue', .52);
+      await ready();
+      assert(endpoint.join() === beforeGrab.join(), 'Hue moved before the cursor reached its handle');
+      for (let i = 0; !heldHue && i < 30; i++) await ready();
+      assert(demoArrow.dataset.shape !== 'default', 'Drag began before cursor contact');
+      assert(!hueHandle && hueRail && heldHue, 'A held hue drag must show the rail and hide the handle');
+      assert(Math.abs(caption.getBoundingClientRect().top - readingPosition) < 1, 'Caption moved during its demonstration');
+      scroll.scrollTop = chapterPosition('hue', .885);
+      for (let i = 0; !hueHandle && i < 60; i++) await ready();
+      assert(hueHandle && !heldHue, 'The hue handle did not return on release');
+      Object.assign(context, { arc, clearRect, fillText, stroke });
+      pointer(218, 252);
+      await visit('hue', .98);
+      assert(Math.abs(caption.getBoundingClientRect().top - readingPosition) < 1, 'Caption left before the demonstration finished');
+      await visit('third');
+      assert(!demoArrow.hidden, 'Demo cursor skipped the return animation');
+      for (let i = 0; !demoArrow.hidden && i < 30; i++) await ready();
+      assert(demoArrow.hidden && hotspot().join() === '218,252', 'Demo cursor did not return to the current system pointer');
+      const near = Math.round(scroll.clientHeight * .28);
+      for (const [boundary, direction] of [[chapterPosition('hue'), -1], [chapterPosition('hue', 1), 1]]) {
+        scroll.scrollTop = boundary + direction * near;
+        await ready();
+        const nearTop = caption.getBoundingClientRect().top;
+        scroll.scrollTop = boundary;
+        const immediate = caption.getBoundingClientRect().top;
+        assert(immediate >= Math.min(nearTop, readingPosition) - 1 && immediate <= Math.max(nearTop, readingPosition) + 1,
+          'A scroll jump must stay between the previous caption position and its reading stop');
+        await ready();
+        assert(Math.abs(caption.getBoundingClientRect().top - readingPosition) < 1, 'Caption missed its stop after the jump');
+        const travel = Math.abs(nearTop - readingPosition);
+        assert(travel > 0 && travel < near * .24, 'Caption did not ease at its reading stop');
+      }
+    }
+    await visit('saturation', .23);
+    const interaction = doc.querySelector('#essay-plot');
+    for (let i = 0; interaction.hidden && i < 20; i++) await ready();
+    assert(!interaction.hidden, 'Flat plot did not become interactive');
+    const wheel = new win.WheelEvent('wheel', {deltaY: 56, bubbles: true, cancelable: true});
+    assert(scroll.contains(interaction) && interaction.dispatchEvent(wheel),
+      'Scrolling over the color disk must reach the native story scroller');
+    const beforeMove = plot.toDataURL();
+    interaction.dispatchEvent(new win.KeyboardEvent('keydown', {key: 'ArrowRight'}));
+    await ready();
+    await ready();
+    assert(plot.toDataURL() !== beforeMove, 'Moving a point did not redraw the disk');
+    for (let i = 0; !demoArrow.hidden && i < 30; i++) await ready();
+    assert(win.getComputedStyle(interaction).cursor !== 'none', 'System pointer stayed hidden after taking control');
+    await visit('lightness');
+    if (!reduced) {
+      const { fillText, clearRect, stroke } = ctx;
+      let lightnessHandle, lightnessRail, readout;
+      ctx.clearRect = function(...args) {
+        lightnessHandle = readout = undefined;
+        lightnessRail = false;
+        return clearRect.apply(this, args);
+      };
+      ctx.fillText = function(text, x, y, ...args) {
+        if (text === 'L' && this.font.includes('9px')) lightnessHandle = [x, y];
+        if (/^L \d+%$/.test(text)) readout = text;
+        return fillText.call(this, text, x, y, ...args);
+      };
+      ctx.stroke = function(...args) {
+        if (this.lineWidth === 2.75) lightnessRail = true;
+        return stroke.apply(this, args);
+      };
+      await visit('lightness', .19);
+      for (let i = 0; (!lightnessHandle || !lightnessRail) && i < 50; i++) await ready();
+      assert(lightnessHandle && lightnessRail && demoArrow.dataset.shape === 'ns-resize',
+        'The guide must hover the L handle and show its rail before moving');
+      const startingValue = readout;
+      await visit('lightness', .43);
+      for (let i = 0; (!readout || readout === startingValue) && i < 50; i++) await ready();
+      assert(lightnessRail && !lightnessHandle && readout && readout !== startingValue && demoArrow.dataset.shape === 'ns-resize',
+        'Dragging L should change the lightness readout on the rail with a vertical cursor');
+      Object.assign(ctx, { fillText, clearRect, stroke });
+      await visit('lightness', .3);
+      for (let i = 0; demoArrow.hidden && i < 20; i++) await ready();
+      assert(!demoArrow.hidden, 'Manual control disabled the next demonstration');
+      win.dispatchEvent(new win.PointerEvent('pointerout', {pointerType: 'mouse', relatedTarget: null}));
+      assert(demoArrow.hidden && win.getComputedStyle(scroll).cursor !== 'none', 'Viewport exit left a cursor behind');
+      await ready();
+      pointer(93, 132);
+      assert(!demoArrow.hidden && hotspot().join() === '93,132', 'Cursor did not approach from re-entry coordinates');
+      win.dispatchEvent(new win.Event('blur'));
+      assert(demoArrow.hidden, 'Window blur left the demo cursor visible');
+      pointer(116, 142);
+      assert(!demoArrow.hidden && hotspot().join() === '116,142', 'Cursor reused stale coordinates after blur');
+      const escHint = doc.querySelector('#release-cursor');
+      const skip = doc.querySelector('#skip-essay');
+      for (let i = 0; Number(win.getComputedStyle(escHint).opacity) < .99 && i < 30; i++) await ready();
+      assert(Number(win.getComputedStyle(escHint).opacity) >= .99 &&
+        escHint.getBoundingClientRect().bottom < skip.querySelector('.play-label').getBoundingClientRect().top,
+        'Esc hint must appear above the Space shortcut while the guide controls the pointer');
+      win.dispatchEvent(new win.KeyboardEvent('keydown', {key: 'Escape', cancelable: true}));
+      assert(demoArrow.hidden && win.getComputedStyle(scroll).cursor !== 'none', 'Esc did not immediately return the real pointer');
+      await visit('lightness', .55);
+      for (let i = 0; Number(win.getComputedStyle(escHint).opacity) > 0 && i < 30; i++) await ready();
+      assert(demoArrow.hidden && Number(win.getComputedStyle(escHint).opacity) === 0,
+        'Esc must dismiss the hint and retain control for this chapter');
+      await visit('lightness');
+    }
+    const beforeOrbit = plot.toDataURL();
+    interaction.dispatchEvent(new win.KeyboardEvent('keydown', {key: 'ArrowRight', shiftKey: true}));
+    await ready();
+    await ready();
+    assert(plot.toDataURL() !== beforeOrbit, 'Orbiting did not redraw the volume');
+    await visit('pair');
+    assert(count() === 2 && win.getComputedStyle(doc.querySelector('.palette')).opacity === '1', 'Live palette did not show the pair');
+    const values = () => [...doc.querySelectorAll('#swatches .value')].map(el => el.textContent);
+    const pairColors = () => values().join();
+    const prints = [...doc.querySelectorAll('#pair .pair-print')];
+    assert(prints.length === 3 && prints.every(el => el.offsetTop === prints[0].offsetTop),
+      'The three uses of the pair must be visible in the same row');
+    function checkPrints() {
+      const colors = values().map(value => fromHex(value).map(channel => Math.round(channel * 255)).join(', '));
+      for (const print of prints) {
+        const style = win.getComputedStyle(print);
+        assert(style.backgroundColor === 'rgb(' + colors[0] + ')' && style.color === 'rgb(' + colors[1] + ')',
+          'Each print should use the live pair for both ink and paper');
+      }
+    }
+    checkPrints();
+    const firstPair = pairColors();
+    await visit('pair', .4);
+    assert(pairColors() === '#C1A29D,#B28C88', 'The foreground/background example did not follow scroll');
+    checkPrints();
+    await visit('pair', .8);
+    assert(pairColors() === '#F0C6A8,#63364E', 'Later scroll position did not show a different pair');
+    await visit('third');
+    const finalHues = pairColors().split(',').map(color => spaces.hsl.coords(fromHex(color))[0]);
+    const gap = Math.abs(finalHues[0] - finalHues[1]);
+    assert(Math.min(gap, 360 - gap) > 150, 'The final example should connect distant hues');
+    await visit('pair');
+    assert(pairColors() === firstPair, 'Pair examples did not reverse with scroll');
+    // Select a real palette endpoint, then use the same projected lightness rail
+    // as the playground. Moving on it must preserve the other two channels.
+    const context = plot.getContext('2d');
+    const arc = context.arc;
+    const fillText = context.fillText;
+    const clear = context.clearRect;
+    let pressedSize = false, lightness, endpoints = [];
+    context.clearRect = function(...args) {
+      endpoints = [];
+      return clear.apply(this, args);
+    };
+    context.arc = function(x, y, radius, ...args) {
+      if (radius > 21) pressedSize = true;
+      if (Math.abs(radius - 5.3) < .01) endpoints.push([x, y]);
+      return arc.call(this, x, y, radius, ...args);
+    };
+    context.fillText = function(value, x, y, ...args) {
+      if (value === 'L') lightness = { x, y };
+      return fillText.call(this, value, x, y, ...args);
+    };
+    win.dispatchEvent(new win.Event('resize'));
+    for (let i = 0; endpoints.length < 2 && i < 20; i++) await ready();
+    assert(endpoints.length >= 2, 'The pair did not render');
+    const original = fromHex(values()[0]);
+    const coords = spaces.hsl.coords(original);
+    const rect = plot.getBoundingClientRect();
+    const view = cameraTransform({ ...spaces.hsl.camera, yaw: spaces.hsl.camera.yaw + 7 * .009, zoom: .85 * .75 },
+      plot.clientWidth / 2, plot.clientHeight / 2, Math.min(plot.clientWidth / 3.65, plot.clientHeight / 3.35));
+    const [originalX, originalY] = view.project(positionOf(spaces.hsl, original));
+    const [x, y] = endpoints.reduce((a, b) => Math.hypot(a[0] - originalX, a[1] - originalY) <
+      Math.hypot(b[0] - originalX, b[1] - originalY) ? a : b);
+    interaction.setPointerCapture = () => {};
+    const send = (type, px, py) => interaction.dispatchEvent(new win.PointerEvent(type, {
+      pointerId: 1, pointerType: 'mouse', button: 0, clientX: rect.left + px, clientY: rect.top + py,
+    }));
+    send('pointerdown', x, y);
+    assert(win.getComputedStyle(interaction).outlineStyle === 'none', 'Pointer focus outlined the plot rectangle');
+    assert(win.getComputedStyle(interaction).cursor === 'move', 'A free drag did not show the four-way cursor');
+    send('pointerup', x, y);
+    for (let i = 0; !lightness && i < 20; i++) await ready();
+    assert(lightness, 'Selecting a point did not show a lightness handle');
+    pressedSize = false;
+    const guide = lightness;
+    send('pointermove', guide.x, guide.y);
+    assert(win.getComputedStyle(interaction).cursor === 'ns-resize', 'Hovering lightness did not show a vertical arrow');
+    send('pointerdown', guide.x, guide.y);
+    assert(win.getComputedStyle(interaction).cursor === 'ns-resize', 'The vertical arrow changed when the rail was grabbed');
+    for (let i = 0; !pressedSize && i < 20; i++) await ready();
+    assert(pressedSize, 'Holding the lightness handle did not enlarge the endpoint');
+    const [px, py] = view.project(spaces.hsl.position([coords[0], coords[1], 70]));
+    send('pointermove', guide.x + px - originalX, guide.y + py - originalY);
+    send('pointerup', guide.x + px - originalX, guide.y + py - originalY);
+    assert(!doc.querySelector('#endpoint-editor').hidden &&
+      doc.querySelector('#editor-spaces [aria-pressed="true"]').value === 'hsl' &&
+      doc.querySelector('#endpoint-hex').value === values()[0], 'Dragging a story endpoint should show its live values in HSL');
+    const edited = spaces.hsl.coords(fromHex(values()[0]));
+    assert(Math.abs(edited[2] - 70) < 1 && Math.abs(edited[0] - coords[0]) < 1 && Math.abs(edited[1] - coords[1]) < 1,
+      'Dragging the lightness rail did not isolate lightness');
+    context.arc = arc;
+    context.fillText = fillText;
+    context.clearRect = clear;
+    const chosen = ['#237A5C', '#F3CA8A'];
+    for (const [i, color] of chosen.entries()) {
+      const swatch = doc.querySelectorAll('#swatches button')[i];
+      if (swatch.getAttribute('aria-expanded') !== 'true') swatch.click();
+      doc.querySelector('#editor-spaces button[value="hex"]').click();
+      const input = doc.querySelector('#endpoint-hex');
+      input.value = color;
+      input.dispatchEvent(new win.Event('input', {bubbles:true}));
+      swatch.click();
+    }
+    checkPrints();
+    await visit('third', .8);
+    const plotTop = plot.getBoundingClientRect().top;
+    const plotFilter = () => win.getComputedStyle(plot).filter;
+    assert(plotFilter() === 'none', 'The cylinder should start in focus');
+    await visit('hypothesis');
+    assert(plotFilter() === 'blur(3px)' && Math.abs(plot.getBoundingClientRect().top - plotTop) < 1,
+      'The cylinder should soften without moving up as the question arrives');
+    const question = doc.querySelector('#hypothesis');
+    const phrases = [...question.querySelectorAll('h2 span')];
+    const reveals = () => phrases.map(el => Number(win.getComputedStyle(el).opacity));
+    assert(reveals()[0] === 1 && reveals().at(-1) === Number(reduced), 'The opening phrase should lead the question');
+    await visit('hypothesis', .4);
+    const middleReveal = reveals();
+    if (!reduced) assert(middleReveal[2] === 1 && middleReveal[4] < 1 && middleReveal.at(-1) === 0,
+      'The question should reveal in reading order');
+    await visit('hypothesis', .9);
+    assert(reveals().every(value => value === 1) && Number(win.getComputedStyle(question.querySelector('p')).opacity) === 1,
+      'The complete question and its explanation should hold before drawing the line');
+    await visit('hypothesis', .4);
+    assert(reveals().every((value, i) => value === middleReveal[i]), 'Phrase reveal should reverse with scrolling');
+    assert(count() === 2 && values().join() === chosen.join(), 'The spatial question holds both chosen endpoints');
+    assert(values().join() === chosen.join(), 'Pair edits did not update the live palette');
+    const paletteTools = [doc.querySelector('#palette-title'), doc.querySelector('#palette-shift')];
+    const shown = el => el.getClientRects().length > 0;
+    await visit('linear');
+    assert(plotFilter() === 'none', 'The cylinder should return to focus for the line');
+    await visit('hypothesis', .4);
+    assert(plotFilter() === 'blur(3px)', 'Reverse scrolling should restore the recessed cylinder');
+    await visit('linear');
+    assert(paletteTools.every(el => !shown(el)), 'The straight line should introduce its swatches alone');
+    if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) assert(count() === 2, 'The midpoint arrived before its explanation');
+    await visit('linear', .9);
+    const ends = chosen.map(color => spaces.hsl.position(spaces.hsl.coords(fromHex(color))));
+    const midpoint = ends[0].map((v, i) => (v + ends[1][i]) / 2);
+    const straightMiddle = hex(spaces.hsl.color(spaces.hsl.unproject(midpoint)));
+    assert(values().join() === [chosen[0], straightMiddle, chosen[1]].join(), 'Third swatch is not the spatial midpoint');
+    await visit('path', .9);
+    for (let i = 0; values()[1] === straightMiddle && i < 60; i++) await ready();
+    assert(count() === 3 && values()[1] !== straightMiddle, 'Bend did not change the middle sample');
+    assert(values()[0] === chosen[0] && values().at(-1) === chosen[1], 'Bend moved an endpoint');
+    await visit('saturation', .23);
+    assert(win.getComputedStyle(doc.querySelector('.palette')).opacity === '0', 'Scrolling back did not restore the earlier state');
+    await visit('handles', .9);
+    assert(paletteTools.every(el => !shown(el)), 'Changing the curve should leave the palette title and weight control hidden');
+    for (let i = 0; count() !== 5 && i < 60; i++) await ready();
+    const before = [...doc.querySelectorAll('#swatches .value')].map(el => el.textContent);
+    assert(before.length === 5 && before[0] === chosen[0] && before[4] === chosen[1], 'Endpoint choices lost on reverse scroll');
+    // The lightness axis is vertical in the cylinder. Its projected height
+    // changes with pitch, while yaw alone leaves it the same length.
+    let segmentHeight = 0;
+    const gradient = ctx.createLinearGradient;
+    const clearAxes = ctx.clearRect;
+    ctx.clearRect = function(...args) {
+      segmentHeight = 0;
+      return clearAxes.apply(this, args);
+    };
+    ctx.createLinearGradient = function(x0, y0, x1, y1) {
+      if (Math.abs(x0 - plot.clientWidth / 2) < 1e-6 && Math.abs(x1 - x0) < 1e-6) {
+        segmentHeight = Math.max(segmentHeight, Math.abs(y1 - y0));
+      }
+      return gradient.call(this, x0, y0, x1, y1);
+    };
+    async function axisHeight(beat) {
+      segmentHeight = 0;
+      await visit('routes', beat);
+      await ready();
+      for (let i = 0; !segmentHeight && i < 20; i++) await ready();
+      assert(segmentHeight > 0, 'The projected lightness axis should remain visible');
+      return segmentHeight * 24;
+    }
+    for (const [start, end] of [[.04, .24], [.404, .585], [.732, .96]]) {
+      const height = await axisHeight(start), curve = values().join();
+      const shift = Math.abs(await axisHeight(end) - height);
+      assert(reduced ? shift < 1 : shift > 15, 'Each settled curve should tilt only with motion enabled');
+      assert(values().join() === curve, 'Orbiting changed the palette');
+      const restored = await axisHeight(start);
+      assert(Math.abs(restored - height) < 1, 'Reverse scrolling missed the earlier elevation at ' + start + ': ' + restored + ' vs ' + height);
+    }
+    ctx.createLinearGradient = gradient;
+    ctx.clearRect = clearAxes;
+    const routes = [];
+    for (const beat of [.23, .57, .94]) {
+      await visit('routes', beat);
+      routes.push(values());
+    }
+    assert(routes.every(colors => colors[0] === chosen[0] && colors[4] === chosen[1]), 'A route moved an endpoint');
+    assert(new Set(routes.map(colors => colors.slice(1, -1).join())).size === 3, 'The examples need three distinct paths');
+    await visit('routes', .57);
+    assert(values().join() === routes[1].join(), 'Reverse scroll should recover the middle route');
+    await visit('rgb');
+    assert(doc.querySelector('#space-title').textContent === 'HSL' && values().join() === routes[2].join(),
+      'Introduce the new coordinates before switching away from the last HSL palette');
+    const rgbLabels = new Set();
+    const previousText = ctx.fillText;
+    const lateHslLabels = [];
+    const clearChapter = ctx.clearRect;
+    ctx.clearRect = function(...args) {
+      lateHslLabels.length = 0;
+      rgbLabels.clear();
+      return clearChapter.apply(this, args);
+    };
+    ctx.fillText = function(text, ...args) {
+      if (['Red', 'Green', 'Blue'].includes(text)) rgbLabels.add(text);
+      if (['L 0', 'L 100', 'S'].includes(text)) lateHslLabels.push(this.globalAlpha);
+      return previousText.call(this, text, ...args);
+    };
+    if (!reduced) {
+      const redStart = doc.getElementById('rgb-red').offsetTop;
+      for (const distance of [.28, .04, .28]) {
+        scroll.scrollTop = redStart - Math.round(scroll.clientHeight * distance);
+        await ready();
+        await ready();
+        if (distance === .04) {
+          assert(!lateHslLabels.length && doc.querySelector('#space-title').textContent === 'RGB',
+            'The settled RGB introduction should already show its black origin without HSL labels');
+        } else {
+          assert(lateHslLabels.length && Math.max(...lateHslLabels) < .3,
+            'Outgoing HSL labels should recede with their axes in either scroll direction: ' + lateHslLabels.join());
+        }
+      }
+    }
+    for (const [chapter, expected] of [
+      ['rgb-red', ['Red']], ['rgb-green', ['Red', 'Green']], ['rgb-blue', ['Red', 'Green', 'Blue']],
+      ['rgb-green', ['Red', 'Green']],
+    ]) {
+      rgbLabels.clear();
+      await visit(chapter, .94);
+      await ready();
+      assert(expected.every(label => rgbLabels.has(label)) && rgbLabels.size === expected.length,
+        'The cube should show exactly the introduced axes in ' + chapter);
+      if (chapter === 'rgb-green') {
+        // Mixed red/green pixels between the pure-colored axes belong to grid marks.
+        const pixels = ctx.getImageData(0, 0, plot.width, plot.height).data;
+        let mixtures = 0, yellowTip = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+          const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2], alpha = pixels[i + 3];
+          if (r > b + 15 && g > b + 15 && alpha > 16) mixtures++;
+          if (r > 249 && g > 249 && b < 6 && alpha > 249) yellowTip++;
+        }
+        assert(mixtures > 10 && mixtures < plot.width * plot.height * .025,
+          'The growing face should show sparse mixed-color grid marks');
+        assert(!yellowTip, 'The plane should have no opaque yellow corner marker');
+      }
+      assert(values().join() === chosen.join() && win.getComputedStyle(doc.querySelector('.palette')).opacity === '1',
+        'Both original swatches should stay visible throughout the cube build');
+    }
+    ctx.fillText = previousText;
+    ctx.clearRect = clearChapter;
+    if (!reduced) {
+      await visit('rgb-pair', .35);
+      assert(values().join() === chosen.join(), 'Place the endpoints before resampling the path');
+    }
+    await visit('rgb-pair', .94);
+    const revealedPalette = values();
+    await visit('studio');
+    const cubePalette = values();
+    assert(!doc.querySelector('#essay').hidden && doc.querySelector('#space-title').textContent === 'RGB' &&
+      doc.querySelector('input[name="drawing-space"]:checked').value === 'rgb', 'The RGB explanation needs RGB drawing');
+    assert(cubePalette.join() === revealedPalette.join(), 'Carry the RGB curve into the invitation to play');
+    assert(cubePalette[0] === chosen[0] && cubePalette[4] === chosen[1] && cubePalette.join() !== routes[2].join(),
+      'RGB must resample the last curve between the original endpoints');
+    await visit('routes', .94);
+    assert(doc.querySelector('#space-title').textContent === 'HSL' && values().join() === routes[2].join(), 'Reverse scroll did not restore the HSL curve');
+    await visit('studio');
+    assert(paletteTools.every(el => !shown(el)), 'The final RGB explanation should still show only swatches');
+    const finishCta = doc.querySelector('#finish-story');
+    assert(finishCta.textContent.includes('Let’s play') &&
+      Math.abs(finishCta.getBoundingClientRect().right - finishCta.parentElement.getBoundingClientRect().right) < 1,
+      'The ending CTA should invite experimentation and align with the text column');
+    const swatches = doc.querySelector('#swatches');
+    const beforeTop = swatches.getBoundingClientRect().top;
+    doc.querySelector('#finish-story').click();
+    if (!reduced) {
+      assert(Math.abs(swatches.getBoundingClientRect().top - beforeTop) < 1, 'Opening the controls displaced the swatches on click');
+      for (let i = 0; i < 16 && Number(doc.documentElement.style.getPropertyValue('--caption-exit')) < .1; i++) await ready();
+      assert(Number(doc.documentElement.style.getPropertyValue('--tool-entry')) === 0, 'The departing caption should lead the controls');
+    }
+    for (let i = 0; !doc.querySelector('#essay').hidden && i < 60; i++) await ready();
+    assert(doc.querySelector('#plot') === plot && !doc.querySelector('main').inert && doc.querySelector('#essay').hidden &&
+      doc.querySelector('#space-title').textContent === 'RGB', 'Final CTA did not hand off the RGB view');
+    assert(paletteTools.every(shown) && !paletteTools[1].closest('[inert]'), 'Entering the playground should reveal and enable the palette tools');
+    const after = values();
+    assert(doc.querySelector('input[name="drawing-space"]:checked').value === 'rgb', 'Final CTA did not switch drawing to RGB');
+    assert(after[0] === before[0] && after.at(-1) === before.at(-1), 'RGB drawing moved an endpoint');
+    assert(after.join() === cubePalette.join(), 'The playground must keep the RGB chapter palette');
+    doc.querySelector('#color-increase').click();
+    assert(count() === 6, 'Studio did not accept edits');
+    doc.querySelector('button[aria-label="Edit in HSL"]').click();
+    doc.querySelector('input[name="drawing-space"][value="hsl"]').click();
+    doc.querySelector('button[aria-label="Edit in RGB"]').click();
+    assert(doc.querySelector('input[name="drawing-space"]:checked').value === 'hsl', 'Playground views must keep the chosen drawing space');
+    document.querySelector('#results').textContent = 'PASS: reversible states, real swatches, same plot and editable ending';
+  } catch(error) { document.querySelector('#results').textContent = 'FAIL: ' + error.message; }
+}, {once:true});
+</script>

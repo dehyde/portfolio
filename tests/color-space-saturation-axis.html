@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>HSL saturation axis visibility</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Space" src="../experiments/color-space/playground.html" width="1000" height="800"></iframe>
+<script type="module">
+import { spaces, axesFor, fromHex, positionOf, channelGuides } from '../experiments/color-space/model.mjs';
+import { homeCamera, cameraTransform } from '../experiments/color-space/camera.mjs';
+const frame=document.querySelector('iframe');
+frame.addEventListener('load',async()=>{
+ const doc=frame.contentDocument,win=frame.contentWindow,canvas=doc.querySelector('#plot');
+ const ctx=canvas.getContext('2d'), gradient=ctx.createLinearGradient;
+ let starts=[];
+ ctx.createLinearGradient=function(...args){starts.push(args);return gradient.apply(this,args)};
+ try{
+  const wait=ms=>new Promise(resolve=>win.setTimeout(resolve,ms));
+  const check=(condition,message)=>{if(!condition)throw Error(message)};
+  await wait(400);doc.querySelector('[aria-label="Edit in HSL"]').click();await wait(700);
+  const w=canvas.clientWidth,h=canvas.clientHeight,rect=canvas.getBoundingClientRect();
+  const view=cameraTransform({...homeCamera(),zoom:.6375},w/2,h/2-(w<600?24:0),Math.min(w/3.65,h/3.35));
+  const rgb=fromHex('#A03BEC'),[x,y]=view.project(positionOf(spaces.hsl,rgb));
+  canvas.setPointerCapture=()=>{};canvas.hasPointerCapture=()=>false;
+  const send=(type,px,py)=>canvas.dispatchEvent(new win.PointerEvent(type,{pointerId:1,pointerType:'mouse',button:0,clientX:rect.left+px,clientY:rect.top+py}));
+  send('pointerdown',x,y);send('pointerup',x,y);await wait(400);
+  const segment=axesFor(spaces.hsl,rgb)[1].points.slice(0,2).flatMap(p=>view.project(p.position).slice(0,2));
+  const visible=()=>starts.some(args=>args.every((v,i)=>Math.abs(v-segment[i])<.01));
+  starts=[];send('pointermove',10,10);await wait(300);
+  check(!visible(),'Saturation axis appeared at rest');
+  const guide=channelGuides(spaces.hsl,rgb,view.project).find(g=>g.index===1);
+  check(guide,'Saturation handle unavailable');
+  starts=[];send('pointermove',guide.x,guide.y);await wait(300);
+  check(visible(),'Saturation axis missing on hover');
+  starts=[];send('pointerdown',guide.x,guide.y);await wait(350);
+  check(visible(),'Saturation axis missing during drag');
+  send('pointerup',guide.x,guide.y);send('pointermove',10,10);await wait(350);
+  starts=[];send('pointermove',11,10);await wait(300);
+  check(!visible(),'Saturation axis persisted after leaving');
+  document.querySelector('#results').textContent='PASS: the selected-color saturation rail appears only during saturation handle interaction.';
+ }catch(error){document.querySelector('#results').textContent='FAIL: '+error.message;throw error}
+ finally{ctx.createLinearGradient=gradient}
+});
+</script>

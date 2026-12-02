@@ -685,3 +685,47 @@ body.personal-modal-open{overflow:hidden}
   .project:has([data-protected-case]):focus-within .access-tip,
   .project:has(.access-tip .access-contact[open]) .access-tip { opacity:1; transform:none; }
 }
+
+/* The longer personal experiment pairs each playground decision with its recording. */
+@media (min-width: 761px) {
+  .personal-grid { grid-template-columns: repeat(3,minmax(0,1fr)); max-width: 790px; }
+}
+.personal-art.color-space-art { padding: 0; background: #191919; }
+.color-space-art img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; box-shadow: none; }
+.color-study p:not([class]) { font: 400 16px/1.6 var(--sans); color: #4e554d; margin: 12px 0; }
+.color-study-links { margin: 18px 0 26px; font: 600 14px/1.5 var(--sans); }
+.color-study-links a { display: inline-flex; align-items: center; gap: .65em; padding: 9px 15px; border-radius: 5px; background: var(--ink); color: white; text-decoration: none; }
+.color-study-links a:is(:hover, :focus-visible) { text-decoration: underline; }
+.color-study a { text-underline-offset: .2em; }
+.color-study-film { margin: 18px 0 0; }
+.color-study-film video { display: block; width: 100%; height: auto; background: #171717; border-radius: 5px; }
+.color-study-film figcaption { display: flex; align-items: baseline; gap: 12px; margin: 9px 0 0; font: 400 13px/1.5 var(--sans); color: var(--muted); }
+.color-study-chapter { margin-top: 32px; padding-top: 26px; border-top: 1px solid var(--line); }
+.color-study-chapter h3 { margin: 0; font: 400 clamp(24px,3vw,32px)/1.15 var(--serif); letter-spacing: -.025em; }
+.color-study-ending { margin: 32px 0 20px; font: 400 21px/1.4 var(--serif); }
+@media (min-width: 761px) {
+  .color-study-detail {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .color-study-detail figure { margin-top: 0; }
+}
+#color-space-dialog .personal-close { flex: none; white-space: nowrap; }
+.color-study > .color-study-film { margin-bottom: 24px; }
+
+.color-clip-toggle {
+  flex: none;
+  margin-left: auto;
+  min-width: 46px;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 12px/1.4 var(--sans);
+  cursor: pointer;
+}
+.color-clip-toggle:hover { background: #f2f3f1; }
