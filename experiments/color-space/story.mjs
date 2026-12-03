@@ -799,6 +799,11 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   document.fonts.ready.then(() => {
     if (!events.signal.aborted) sizeTextFrames();
   });
+  window.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'mouse' || !root.hasAttribute('data-story-cursor')) return;
+    takeControl();
+    redraw();
+  }, { ...options, capture: true });
   window.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       cancelSkip();

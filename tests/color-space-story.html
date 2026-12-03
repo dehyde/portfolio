@@ -321,6 +321,12 @@ frame.addEventListener('load', async () => {
       assert(demoArrow.hidden, 'Window blur left the demo cursor visible');
       pointer(116, 142);
       assert(!demoArrow.hidden && hotspot().join() === '116,142', 'Cursor reused stale coordinates after blur');
+      win.dispatchEvent(new win.PointerEvent('pointerdown', {pointerType: 'mouse', bubbles: true, clientX: 116, clientY: 142}));
+      assert(demoArrow.hidden && win.getComputedStyle(scroll).cursor !== 'none', 'Clicking outside the plot did not restore mouse control');
+      await visit('hue', .55);
+      await visit('lightness', .55);
+      for (let i = 0; demoArrow.hidden && i < 30; i++) await ready();
+      assert(!demoArrow.hidden, 'Clicking prevented the next chapter demonstration');
       const escHint = doc.querySelector('#release-cursor');
       const skip = doc.querySelector('#skip-essay');
       for (let i = 0; Number(win.getComputedStyle(escHint).opacity) < .99 && i < 30; i++) await ready();
