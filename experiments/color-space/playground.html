@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1c1c1c" />
     <meta name="description" content="What makes colors work together? Follow a curve through color space, then bend it to make a palette of your own.">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Color Space Experiment">
+    <meta property="og:title" content="Color Coordinates — A Color Space Experiment">
     <meta property="og:description" content="What makes colors work together? Follow a curve through color space, then bend it to make a palette of your own.">
     <meta property="og:image" content="https://dehyde.github.io/portfolio/experiments/color-space/social-preview.jpg">
     <meta property="og:image:width" content="1200">
@@ -22,9 +22,9 @@
         document.title = 'Color Coordinates Story';
       }
     </script>
-    <link rel="stylesheet" href="story.css?v=mobile-pace">
+    <link rel="stylesheet" href="story.css?v=chapters">
     <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
-    <link rel="stylesheet" href="studio.css?v=plain-segments" />
+    <link rel="stylesheet" href="studio.css?v=chapters" />
   </head>
   <body>
     <header class="top">
@@ -257,7 +257,7 @@
         </div></div></section>
         <section id="routes" data-demonstration><div class="essay-frame"><div>
           <h2>One pair can lead to many different color combinations.</h2>
-          <p>Follow the middle swatches through all three paths. One bend brings in lighter colors. Another takes the same pair through darker ones. Try a bend of your own.</p>
+          <p>Bending the path helped me find colors I wouldn’t have picked on my own. Watch the middle swatches change, then drag a diamond. Which combinations feel harmonious to you?</p>
           <a href="#rgb">See these colors in RGB ↓</a>
         </div></div></section>
         <section id="rgb"><div class="essay-frame"><div>
@@ -282,12 +282,12 @@
         </div></div></section>
         <section id="studio"><div class="essay-frame"><div>
           <h2>Let’s start with the cube.</h2>
-          <p>Try dragging an endpoint along one RGB rail. Only that channel changes. Then look at the same palette in Lab, short for CIELAB. Its axes describe lightness, green to red, and blue to yellow.</p>
+          <p>Try dragging an endpoint along one RGB rail. Only that channel changes. Then try Lab, short for CIELAB. Its axes describe lightness, green to red, and blue to yellow.</p>
           <div class="finish-action"><button id="finish-story" type="button">Let’s play <span aria-hidden="true">→</span></button><span class="finish-hint" aria-hidden="true">Hold</span></div>
         </div></div></section>
       </div>
     </aside>
     <canvas id="story-cursor" hidden aria-hidden="true"></canvas>
-    <script type="module" src="studio.mjs?v=muted-pair"></script>
+    <script type="module" src="studio.mjs?v=chapters"></script>
   </body>
 </html>

@@ -24,11 +24,27 @@ html[data-guided] .palette :is(.section-head, .weight-control) { display: none; 
 #essay-scroll :is(#begin, #values, #routes)::after { height: clamp(2000px, 400dvh, 4800px); }
 #essay-scroll :is(#third, #rgb-red, #rgb-green, #rgb-blue, #rgb-pair)::after { height: clamp(560px, 125dvh, 1600px); }
 #essay-scroll :is(#hue, #saturation, #lightness, #pair)::after { height: clamp(2000px, 320dvh, 3800px); }
-/* Touch examples keep playing while the reader pauses. They need less scroll
-   distance than the desktop sequences that are scrubbed by hand. */
-#essay-scroll[data-touch-story] :is(#begin, #pair, #routes)::after { height: 150dvh; }
-#essay-scroll[data-touch-story] #third::after { height: 95dvh; }
-#essay-scroll[data-touch-story] #values::after { height: 240dvh; }
+/* Keep captions in native flow so compositor scrolling follows the finger. */
+#essay-scroll[data-touch-story] {
+  --entrance-height: 100dvh;
+  scroll-snap-type: y mandatory;
+  overflow-anchor: none;
+}
+#essay-scroll[data-touch-story] > :is(section, #essay-entrance) {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+#essay-scroll[data-touch-story] > section::after { display: none !important; }
+#essay-scroll[data-touch-story] .essay-frame { position: relative; }
+#essay-plot > span {
+  position: absolute;
+  left: -22px;
+  top: -22px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  touch-action: none;
+}
 #essay-scroll > section:not([data-demonstration]):not(#studio)::after {
   content: '';
   display: block;
@@ -608,4 +624,64 @@ html[data-story-third] #swatches::after {
 
 @media (max-width: 380px) and (max-height: 600px) {
   #third .essay-frame { padding-top: 39dvh; }
+}
+
+/* Keep the final action inside its chapter even on short phones. */
+@media (max-height: 700px) and (orientation: portrait) {
+  #essay-scroll[data-touch-story] #studio .essay-frame { padding: 46dvh 18px 0; }
+  #essay-scroll[data-touch-story] #studio .finish-action {
+    position: absolute;
+    left: 18px;
+    right: auto;
+    bottom: calc(clamp(24px, 5vh, 54px) + env(safe-area-inset-bottom));
+    margin: 0;
+  }
+}
+
+/* A short landscape screen has room for the demonstration beside the copy. */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  html[data-guided] .top { height: 48px; min-height: 48px; }
+  #essay-scroll[data-touch-story] section:not(#hypothesis) .essay-frame {
+    padding: 54px 0 48px max(22px, env(safe-area-inset-left));
+    align-items: center;
+  }
+  #essay-scroll[data-touch-story] section:not(#hypothesis) .essay-frame > div { width: 41vw; }
+  #essay h2 { font-size: clamp(19px, 3vw, 27px); }
+  #essay p { font-size: 13px; line-height: 1.38; margin-top: 7px; }
+  #essay .essay-frame a, #essay .finish-action { margin-top: 10px; }
+  #essay .pair-studies { width: min(40vw, 74vh); margin-top: 9px; }
+  #hypothesis .essay-frame h2 { font-size: clamp(24px, 4vw, 38px); }
+  #welcome-title { font-size: min(5vw, 9vh); max-width: 18ch; }
+  #welcome-story { left: 16px; bottom: 6px; }
+  #essay .story-shortcuts { left: auto; right: max(18px, env(safe-area-inset-right)); bottom: 6px; transform: none; }
+  html[data-guided] #story-scroll-reminder { bottom: 6px; }
+  html[data-guided] main #plot, html[data-guided][data-story-rgb-chapter] main #plot {
+    left: 47%;
+    width: 52%;
+    top: calc(53px - 5px * var(--studio-reveal, 0));
+    height: calc(100% - 146px + 98px * var(--studio-reveal, 0));
+  }
+  html[data-guided] .story-touch-controls .palette {
+    left: 73%; width: 46%; bottom: 46px;
+  }
+  html[data-guided]:not([data-story-exit]) .story-touch-controls .palette-controls { display: none; }
+  html[data-story-exit] .story-touch-controls .palette {
+    left: calc(73% - 49% * var(--studio-reveal));
+    width: 43%;
+    bottom: max(2px, calc(50% - 145px));
+  }
+  html[data-story-exit] .linked { left: 24%; top: max(52px, calc(50% - 118px)); }
+  html[data-guided] .story-touch-controls .swatch { height: 42px; }
+  html[data-guided] .story-touch-controls .swatch .value { font-size: 9px; }
+}
+
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) and (max-width: 760px) {
+  /* Reclaim the invisible count row while the story only shows swatches. */
+  html[data-guided]:not([data-story-exit]) .story-touch-controls .palette-controls { display: none; }
+}
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) and (max-height: 640px) {
+  #essay-scroll[data-touch-story] :is(#linear, #path, #handles, #routes, #rgb) .essay-frame { padding-top: 46dvh; }
+  #essay-scroll[data-touch-story] #hypothesis .essay-frame { padding-bottom: 136px; }
+  #essay-scroll[data-touch-story] #hypothesis h2 { font-size: 26px; }
+  #essay-scroll[data-touch-story] #routes p { font-size: 13px; }
 }

@@ -5,11 +5,15 @@ export function paletteText(colors, format) {
   return ':root {\n' + colors.map((color, i) => '  --color-' + (i + 1) + ': ' + color + ';').join('\n') + '\n}';
 }
 
-export function paletteLink(location, { key, drawIn, controls, freeHandles, colorCount, shift }) {
+export function paletteHash({ key, drawIn, controls, freeHandles, colorCount, shift }) {
+  const data = JSON.stringify([1, key, drawIn, controls, freeHandles, colorCount, shift]);
+  return '#palette=' + btoa(data).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+
+export function paletteLink(location, palette) {
   const url = new URL(location);
   url.search = '';
-  const data = JSON.stringify([1, key, drawIn, controls, freeHandles, colorCount, shift]);
-  url.hash = 'palette=' + btoa(data).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  url.hash = paletteHash(palette);
   return url.href;
 }
 

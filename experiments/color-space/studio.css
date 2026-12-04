@@ -1739,3 +1739,14 @@ html[data-welcome] .top { z-index: 9; }
     to { opacity: 0; transform: translateY(-5px); }
   }
 }
+
+/* In landscape keep the cube on the same side as the last demonstration. */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  html:not([data-guided]) .top { height: 48px; min-height: 48px; padding-block: 0; }
+  html:not([data-guided]) .palette-actions .copy-action { display: none; }
+  html:not([data-guided]) #plot { left: 47%; top: 48px; width: 52%; height: calc(100% - 48px); }
+  html:not([data-guided]) .linked { left: 24%; top: max(52px, calc(50% - 118px)); }
+  html:not([data-guided]) .palette { left: 24%; width: 43%; bottom: max(2px, calc(50% - 145px)); }
+  html:not([data-guided]) .stage-foot { display: none; }
+  html:not([data-guided]) .swatch .value { font-size: 10px; }
+}

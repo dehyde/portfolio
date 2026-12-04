@@ -90,25 +90,30 @@ try {
   await settle();
   const title = chapter.querySelector('h2');
   const stop = title.getBoundingClientRect().top;
-  const end = chapter.offsetTop + chapter.offsetHeight - scroll.clientHeight;
-  const nearEnd = end - 10;
-  scroll.scrollTop = nearEnd;
-  await settle();
-  const nearEndTop = title.getBoundingClientRect().top;
-  const touchStory = frame.contentWindow.matchMedia('(hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference)').matches;
-  assert(Math.abs(nearEndTop - stop) < 1, 'Captions must stay still throughout the demonstration');
-  scroll.scrollTop = end + scroll.clientHeight * .35;
-  await settle();
-  const approaching = title.getBoundingClientRect().top;
-  assert(approaching < stop, 'Reverse scroll must approach the reading stop from above');
-  scroll.scrollTop = nearEnd;
-  const immediate = title.getBoundingClientRect().top;
-  assert(immediate >= approaching - 1 && immediate <= nearEndTop + 1, 'Reverse scroll overshot the reading stop before paint');
-  await settle();
-  assert(Math.abs(title.getBoundingClientRect().top - nearEndTop) < 1, 'Reverse scroll missed the reading stop');
-  scroll.scrollTop = chapter.offsetTop + chapter.offsetHeight * .3;
-  await settle();
-  await settle();
+  const touchStory = scroll.hasAttribute('data-touch-story');
+  if (touchStory) {
+    assert(style(scroll).scrollSnapType === 'y mandatory', 'Touch chapters should snap');
+    assert(Math.abs(scroll.scrollTop - chapter.offsetTop) < 2, 'Short programmatic scroll should settle at the chapter');
+  } else {
+    const end = chapter.offsetTop + chapter.offsetHeight - scroll.clientHeight;
+    const nearEnd = end - 10;
+    scroll.scrollTop = nearEnd;
+    await settle();
+    const nearEndTop = title.getBoundingClientRect().top;
+    assert(Math.abs(nearEndTop - stop) < 1, 'Captions must stay still throughout the demonstration');
+    scroll.scrollTop = end + scroll.clientHeight * .35;
+    await settle();
+    const approaching = title.getBoundingClientRect().top;
+    assert(approaching < stop, 'Reverse scroll must approach the reading stop from above');
+    scroll.scrollTop = nearEnd;
+    const immediate = title.getBoundingClientRect().top;
+    assert(immediate >= approaching - 1 && immediate <= nearEndTop + 1, 'Reverse scroll overshot the reading stop before paint');
+    await settle();
+    assert(Math.abs(title.getBoundingClientRect().top - nearEndTop) < 1, 'Reverse scroll missed the reading stop');
+    scroll.scrollTop = chapter.offsetTop + chapter.offsetHeight * .3;
+    await settle();
+    await settle();
+  }
   const hit = doc.elementFromPoint(36, stop + 10);
   assert(scroll.contains(hit) && !hit.closest('.essay-frame'), 'Caption intercepts native swipes');
   const storyPlot = doc.querySelector('#plot');
@@ -122,21 +127,11 @@ try {
     right = Math.max(right, x);
   }
   assert(right - left > storyPlot.width * .45, 'Lightness hue ring is too small on mobile');
-  if (touchStory) {
-    const earlyFrame = async fraction => {
-      scroll.scrollTop = chapter.offsetTop + (end - chapter.offsetTop) * fraction;
-      await settle();
-      await settle();
-      assert(Math.abs(title.getBoundingClientRect().top - stop) < 1, 'Lightness caption moved during the swipe');
-      return storyPlot.toDataURL();
-    };
-    const first = await earlyFrame(.06);
-    assert(await earlyFrame(.14) !== first, 'Lightness should respond before the desktop cursor approach ends');
-  }
   const pairChapter = doc.querySelector('#pair');
   scroll.scrollTop = pairChapter.offsetTop + pairChapter.offsetHeight * .25;
   await settle();
   await settle();
+  if (touchStory) await new Promise(resolve => setTimeout(resolve, 800));
   const pairPlot = doc.querySelector('#plot').getBoundingClientRect();
   const shadowCanvas = doc.querySelector('#story-silhouette');
   const shadowBounds = shadowCanvas.getBoundingClientRect();
@@ -153,7 +148,7 @@ try {
     for (const id of ['begin', 'pair', 'routes', 'third']) {
       const chapter = doc.getElementById(id);
       const duration = chapter.offsetHeight - chapter.firstElementChild.offsetHeight;
-      assert(duration > 0 && duration <= scroll.clientHeight * 1.51, id + ' has an excessive automatic reading pause');
+      assert(duration === 0 && style(chapter).scrollSnapStop === 'always', id + ' should take one swipe');
     }
   }
   const boundary = pairChapter.offsetTop + pairChapter.offsetHeight;
@@ -161,6 +156,7 @@ try {
     scroll.scrollTop = position;
     await settle();
     await settle();
+    if (touchStory) await new Promise(resolve => setTimeout(resolve, 600));
     const rect = doc.querySelector('#plot').getBoundingClientRect();
     return [rect.top, rect.height, doc.querySelector('.palette').getBoundingClientRect().top];
   };
@@ -222,6 +218,7 @@ try {
   scroll.scrollTop = doc.querySelector('#rgb-blue').offsetTop + 200;
   await settle();
   await settle();
+  if (touchStory) await new Promise(resolve => setTimeout(resolve, 700));
   assert(doc.documentElement.hasAttribute('data-story-rgb-chapter'), 'RGB story chapter was not recognized');
   assert(doc.querySelector('#plot').getBoundingClientRect().top >= 59, 'RGB visualization is hidden under the mobile header');
   doc = await open('');

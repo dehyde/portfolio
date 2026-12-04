@@ -1,74 +1,53 @@
-// Mobile story examples can play while the reader pauses. Axis demonstrations
-// remain entirely scroll-driven. Keep this state separate from desktop motion.
-export function createMobileStoryMotion(schedule, signal) {
-  let active, beat = 0, direction = 1, lastTime, lastScroll, timer;
-  let boost = 0;
-  const durations = { begin: 5000, pair: 8500, third: 6000, routes: 7500 };
+// A swipe moves the actual text. Only the model needs a clock. Feed the same
+// beat and departure values to the renderer that desktop derives from scroll.
+const duration = {
+  begin: 4100, values: 4600, hue: 3900, saturation: 2900, lightness: 3800,
+  pair: 8100, third: 5300, hypothesis: 2700, linear: 1800, path: 2300,
+  handles: 2300, routes: 7400, 'rgb-red': 1500, 'rgb-green': 1700,
+  'rgb-blue': 2000, 'rgb-pair': 1800,
+};
+const repeats = new Set(['pair', 'third', 'routes']);
+const unit = n => Math.max(0, Math.min(1, n));
 
-  function stop() {
-    clearTimeout(timer);
-    timer = undefined;
-    boost = 0;
-    active = undefined;
-    lastTime = undefined;
-    lastScroll = undefined;
-  }
-  signal.addEventListener('abort', stop, { once: true });
-
-  return function progress(chapter, scrollBeat, enabled, scrollPosition) {
-    if (!enabled || !durations[chapter] || document.hidden) {
-      stop();
-      return scrollBeat;
+export function createMobileStoryMotion(ids) {
+  let position, lastTime, active, elapsed = 0, beat = 0;
+  return function sample(target, now, paused, reduced) {
+    // The splash folds into the first blue point on every visit.
+    if (target < 0) {
+      active = position = undefined;
+      return { index: 0, beat: 0, leaving: 0, moving: false };
     }
-    const now = performance.now();
-    if (active !== chapter) {
-      stop();
-      active = chapter;
-      beat = Math.min(.999, Math.max(0, scrollBeat));
-      direction = beat > .9 ? -1 : 1;
-      lastTime = now;
-      lastScroll = scrollPosition;
-    } else {
-      const elapsed = Math.min(100, now - lastTime);
-      const distance = Number.isFinite(scrollPosition) && Number.isFinite(lastScroll)
-        ? Math.abs(scrollPosition - lastScroll) : 0;
-      // Swipes change playback speed without jumping to another example.
-      // Integrate the decay so the boost also settles between sparse frames.
-      const decay = Math.exp(-elapsed / 110);
-      boost = Math.min(1.5, boost + distance / 50);
-      const extraTime = boost * 110 * (1 - decay);
-      boost *= decay;
-      beat += direction * (elapsed + extraTime) / durations[chapter];
-      lastScroll = scrollPosition;
-      if (beat >= .999) { beat = .999; direction = -1; }
-      if (beat <= 0) { beat = 0; direction = 1; }
-      lastTime = now;
-    }
-    clearTimeout(timer);
-    timer = setTimeout(schedule, 33);
-    return beat;
-  };
-}
-
-// The disk opens between phases 0 and 1. Negative values scrub saturation,
-// and values above 1 scrub lightness. Limit only the turn and its catch-up,
-// leaving native scrolling, captions and ordinary axis scrubbing untouched.
-export function createDepthTransition() {
-  let phase = null, lastTime = 0, catchingUp = false;
-  return (target, now) => {
-    const elapsed = Math.min(50, Math.max(0, now - lastTime));
+    const dt = Math.max(0, Math.min(64, now - (lastTime ?? now)));
     lastTime = now;
-    const sameAxis = (target <= 0 && phase <= 0) || (target >= 1 && phase >= 1);
-    if (target === null || phase === null || (!catchingUp && sameAxis)) {
-      phase = target;
-    } else {
-      const direction = Math.sign(target - phase);
-      const turning = direction > 0 ? phase < 1 : phase > 0;
-      if (turning) phase = Math.max(0, Math.min(1, phase));
-      const step = elapsed / (turning ? 740 : 320);
-      phase = Math.abs(target - phase) <= step ? target : phase + direction * step;
+    if (position == null || reduced || Math.abs(target - position) > 1.5) position = target;
+    const lower = Math.floor(Math.min(position, target));
+    const step = dt / (ids[lower] === 'saturation' ? 960 : 400);
+    position = Math.abs(target - position) <= step ? target : position + Math.sign(target - position) * step;
+
+    const index = Math.floor(position);
+    const fraction = position - index;
+    const moving = position !== target;
+    if (fraction > 0) {
+      // Finish the outgoing demonstration, then turn the model. Reversing
+      // the swipe traces the same transition without restarting the example.
+      if (fraction >= .84) {
+        const incoming = active === index + 1 ? beat : 0;
+        return { index: index + 1, beat: incoming * unit((fraction - .84) / .16), leaving: 0, moving };
+      }
+      const outgoing = active === index ? beat : repeats.has(ids[index]) ? 1 : 0;
+      const finish = ids[index] === 'pair' ? 0 : unit(fraction / .16);
+      return { index, beat: outgoing + (1 - outgoing) * finish, leaving: unit((fraction - .16) / .68), moving };
     }
-    catchingUp = phase !== target;
-    return phase;
+    const id = ids[index];
+    if (active !== index) {
+      const returning = active > index;
+      active = index;
+      elapsed = returning && repeats.has(id) ? duration[id] : 0;
+    } else if (!paused) elapsed += dt;
+    const progress = elapsed / (duration[id] || 1);
+    const loop = repeats.has(id);
+    if (reduced || !duration[id]) beat = 1;
+    else beat = loop ? 1 - Math.abs(1 - progress % 2) : unit(progress);
+    return { index, beat, leaving: 0, moving: moving || (!paused && !reduced && !!duration[id] && (loop || beat < 1)) };
   };
 }

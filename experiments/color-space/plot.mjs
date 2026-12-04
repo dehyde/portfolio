@@ -853,8 +853,7 @@ function drawChannelHandle(ctx, guide, channel, hot) {
   ctx.fillText(channel.name, x, y);
 }
 
-export function guideAt(x, y, touch, guides) {
-  const radius = touch ? 16 : 14;
+export function guideAt(x, y, touch, guides, radius = touch ? 16 : 14) {
   return guides?.reduce((best, guide) => {
     const distance = Math.hypot(x - guide.x, y - guide.y);
     return distance < radius && (!best || distance < best.distance) ? { guide, distance } : best;

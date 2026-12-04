@@ -1,6 +1,6 @@
 import { createPaletteMark } from './palette-mark.mjs?v=tab-icon';
 import { noticeEnterDuration, setNoticeText, updateNotice } from './notice-motion.mjs';
-import { bindPaletteExports, paletteLink, readSharedPalette } from './palette-export.mjs?v=palette-copy';
+import { bindPaletteExports, paletteHash, paletteLink, readSharedPalette } from './palette-export.mjs?v=chapters';
 import {
   clamp,
   editableColor,
@@ -17,10 +17,10 @@ import {
   trackValueAt,
 } from './model.mjs?v=no-hue-badge';
 import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camera.mjs?v=curve-routes';
-import { drawPlot, guideAt } from './plot.mjs?v=visual-scroll';
+import { drawPlot, guideAt } from './plot.mjs?v=chapters';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { mobileLayout, reveal, startEssay } from './story.mjs?v=muted-pair';
+import { mobileLayout, reveal, startEssay } from './story.mjs?v=chapters';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
@@ -174,8 +174,26 @@ function historyButtons() {
   byId('undo').disabled = undo.length === 0;
   byId('redo').disabled = redo.length === 0;
 }
+// Only committed playground states belong in the tab's recovery slot.
+// Reuse the shared palette codec so both paths validate the same fields.
+const recoveryKey = 'color-coordinates:playground:v1';
+let recoveryWarningShown = false;
+function savePlayground() {
+  if (presentation || document.documentElement.hasAttribute('data-guided')) return;
+  try {
+    sessionStorage.setItem(recoveryKey, paletteHash(state));
+  } catch {
+    if (!recoveryWarningShown) setNotice('This tab cannot save edits for refresh. Use Share to keep a copy.');
+    recoveryWarningShown = true;
+    return;
+  }
+  // An incoming shared link describes the original palette. After an edit,
+  // refresh should recover the edited copy instead of reopening the original.
+  if (location.hash.startsWith('#palette=')) history.replaceState(history.state, '', location.pathname + location.search);
+}
 function checkpoint(before) {
   if (presentation || !before || samePalette(before, readPalette())) return;
+  savePlayground();
   undo.push(before);
   if (undo.length > 80) undo.shift();
   redo.length = 0;
@@ -197,6 +215,7 @@ function travel(from, to) {
   if (!from.length) return;
   to.push(readPalette());
   restore(from.pop());
+  savePlayground();
   historyButtons();
 }
 byId('undo').onclick = () => travel(undo, redo);
@@ -659,6 +678,7 @@ function animateSpaceSwitch(key) {
     render(incomingSnapshot, key, incomingRect, oldRect, 0);
     transitionFrame = requestAnimationFrame(animate);
   }
+  savePlayground();
   miniatures.get(key).button.focus({ preventScroll: true });
 }
 function changeDrawingSpace(key) {
@@ -1033,9 +1053,19 @@ state.controls = presets[0].stops.map(fromHex);
 let shareError;
 if (!guided) {
   try {
-    Object.assign(state, readSharedPalette(location.hash));
+    if (location.hash.startsWith('#palette=')) {
+      Object.assign(state, readSharedPalette(location.hash));
+    } else if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+      const saved = sessionStorage.getItem(recoveryKey);
+      if (saved) {
+        const palette = readSharedPalette(saved);
+        if (!palette) throw new Error('Invalid saved palette');
+        Object.assign(state, palette);
+      }
+    }
   } catch (error) {
-    shareError = error.message;
+    shareError = location.hash.startsWith('#palette=') ? error.message
+      : 'The palette from this tab could not be restored. Showing the starting palette.';
   }
 }
 function labelSpaceControls() {
@@ -1063,6 +1093,7 @@ mobileLayout.addEventListener('change', () => {
 switchSpace(guided || mobileLayout.matches ? state.drawIn : state.key);
 updatePalette();
 if (shareError) setNotice(shareError);
+else if (!guided && !location.hash.startsWith('#palette=')) savePlayground();
 window.addEventListener('hashchange', event => {
   if (location.hash.startsWith('#palette=') || new URL(event.oldURL).hash.startsWith('#palette=')) location.reload();
 });
@@ -1112,6 +1143,7 @@ function beginStory(chapterHash) {
     Object.assign(camera, fromHero || (direct && !editedPair) ? defaultCamera : storyCamera);
     camera.roll = 0;
     updatePalette();
+    savePlayground();
     schedule();
   }, chapterHash, selectPoint);
 }
