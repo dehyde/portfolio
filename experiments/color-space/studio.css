@@ -1672,8 +1672,8 @@ button.swatch:is(:hover, :focus-visible)::after { opacity: 1; }
   html:not([data-guided]) .palette-actions { margin-left: auto; }
   html:not([data-guided]) .palette-actions .copy-action { display: none; }
   html:not([data-guided]) .palette-actions summary { min-height: 40px; display: flex; align-items: center; }
-  html:not([data-guided]) .stage-foot { top: 75px; font-size: 10px; gap: 18px; }
-  html:not([data-guided]) .linked { top: 101px; }
+  html:is(:not([data-guided]), [data-story-exit]) .stage-foot { top: 75px; font-size: 10px; gap: 18px; }
+  html:is(:not([data-guided]), [data-story-exit]) .linked { top: 101px; }
   html:not([data-guided]) #notifications { top: 161px; }
 }
 
@@ -1745,8 +1745,8 @@ html[data-welcome] .top { z-index: 9; }
   html:not([data-guided]) .top { height: 48px; min-height: 48px; padding-block: 0; }
   html:not([data-guided]) .palette-actions .copy-action { display: none; }
   html:not([data-guided]) #plot { left: 47%; top: 48px; width: 52%; height: calc(100% - 48px); }
-  html:not([data-guided]) .linked { left: 24%; top: max(52px, calc(50% - 118px)); }
+  html:is(:not([data-guided]), [data-story-exit]) .linked { left: 24%; top: max(52px, calc(50% - 118px)); }
   html:not([data-guided]) .palette { left: 24%; width: 43%; bottom: max(2px, calc(50% - 145px)); }
-  html:not([data-guided]) .stage-foot { display: none; }
+  html:is(:not([data-guided]), [data-story-exit]) .stage-foot { display: none; }
   html:not([data-guided]) .swatch .value { font-size: 10px; }
 }

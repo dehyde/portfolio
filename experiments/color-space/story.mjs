@@ -1,6 +1,6 @@
 // Scroll supplies temporary presentation values to the studio's existing renderer.
 import { channelGuides, channelTrack, clamp, editableColor, fromHex, hex, isEditablePosition, lerp, positionOf, spaces, trackValueAt } from './model.mjs?v=no-hue-badge';
-import { guideAt } from './plot.mjs?v=steady-grid';
+import { guideAt } from './plot.mjs?v=axis-handoff';
 import { homeCamera, moveProjectedPoint, setEndpointSlice } from './camera.mjs?v=curve-routes';
 import { createStoryCursor } from './story-cursor.mjs?v=continuous-cursor';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
@@ -21,6 +21,12 @@ export function reachedChapter(scrollTop, chapterTop) {
 export function reveal(t, start, end) {
   const u = clamp((t - start) / (end - start));
   return u * u * (3 - 2 * u);
+}
+
+// Start gently, carry more speed through the first half and settle without overshoot.
+function handoffEase(progress, start, end) {
+  const t = clamp((progress - start) / (end - start));
+  return t * t * (3 - 2 * t + 1.65 * (1 - t) ** 2);
 }
 
 const namedHues = [
@@ -154,7 +160,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   let pairChosen = false;
   let lastPairKey;
   let mobileThirdReady = false;
-  let exitProgress = 0, exitFrame = 0;
+  let unlock = 0, exitFrame = 0;
   const freeHandles = [null, null, null, null];
   let activeControls, activeFreeHandles;
   let drawing, view, dragging, singleColor;
@@ -494,7 +500,6 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     root.toggleAttribute('data-story-pair', chapter.id === 'pair');
     skip.inert = finalChapter && !mobileLayout.matches;
     skip.parentElement.hidden = finalChapter && !mobileLayout.matches;
-    const unlock = reveal(exitProgress, .14, .93);
     const finalIndex = chapterIndices.get('studio');
     const compactFinal = index >= finalIndex - 1 ? 1
       : index === finalIndex - 2 ? reveal(leaving, 0, 1) : 0;
@@ -542,8 +547,8 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
         pitch: clamp(lerp(lerp(Math.PI/2, spaces.hsl.camera.pitch, depth) - .48 * sideView, cubeCamera.pitch, cubeFocus) + pitchOffset * depth, -1.5, Math.PI/2),
         roll: -.17 * sideView,
       },
-      zoomFactor: lerp(1.65, 1, depth) * lerp(1, .74, questionFocus) * (mobileLayout.matches ? lerp(1, rgbChapter ? 1.32 : 1.5 + .15 * pairFrame, depth * (1 - unlock)) : 1) *
-        (mobileLayout.matches && window.innerWidth <= 380 && window.innerHeight <= 600 ? lerp(1, .7, compactFinal * (1 - unlock)) : 1),
+      zoomFactor: lerp(1.65, 1, depth) * lerp(1, .74, questionFocus) * (mobileLayout.matches ? lerp(1, rgbChapter ? 1.32 : 1.5 + .15 * pairFrame, depth) : 1) *
+        (mobileLayout.matches && window.innerWidth <= 380 && window.innerHeight <= 600 ? lerp(1, .7, compactFinal) : 1),
       count: rgbChapter && rgbPath < 1 ? 2 : paletteCount,
       marker, markerOpacity: modelReveal, markerScale: named.scale, markerFocus: named.focus * (1 - ring),
       discreteColor: naming || numbering, showingColorName: naming, labelReveal: named.labelReveal,
@@ -1010,6 +1015,8 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     const initialTop = swatches.getBoundingClientRect().top;
     root.style.setProperty('--caption-exit', 0);
     root.style.setProperty('--tool-entry', 0);
+    root.style.setProperty('--palette-entry', 0);
+    root.style.setProperty('--hint-entry', 0);
     root.style.setProperty('--swatch-offset', '0px');
     root.dataset.storyExit = '';
     const swatchOffset = initialTop - swatches.getBoundingClientRect().top;
@@ -1017,13 +1024,16 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     panel.inert = true;
     const start = performance.now();
     function advance(now) {
-      exitProgress = clamp((now - start) / 610);
-      root.style.setProperty('--caption-exit', reveal(exitProgress, 0, .45));
-      root.style.setProperty('--tool-entry', reveal(exitProgress, .36, 1));
-      root.style.setProperty('--swatch-offset', swatchOffset * (1 - reveal(exitProgress, .14, .93)) + 'px');
+      const progress = clamp((now - start) / 820);
+      unlock = handoffEase(progress, .06, .96);
+      root.style.setProperty('--caption-exit', handoffEase(progress, 0, .43));
+      root.style.setProperty('--tool-entry', handoffEase(progress, .29, .88));
+      root.style.setProperty('--palette-entry', handoffEase(progress, .39, .96));
+      root.style.setProperty('--hint-entry', handoffEase(progress, .49, 1));
+      root.style.setProperty('--swatch-offset', swatchOffset * (1 - unlock) + 'px');
       previousProgress = -1;
       sync();
-      if (exitProgress < 1) exitFrame = requestAnimationFrame(advance);
+      if (progress < 1) exitFrame = requestAnimationFrame(advance);
       else enter(false);
     }
     exitFrame = requestAnimationFrame(advance);

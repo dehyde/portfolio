@@ -611,13 +611,29 @@ frame.addEventListener('load', async () => {
       'The ending CTA should invite experimentation and align with the text column');
     const swatches = doc.querySelector('#swatches');
     const beforeTop = swatches.getBoundingClientRect().top;
+    const plotBounds = plot.getBoundingClientRect();
     doc.querySelector('#finish-story').click();
     if (!reduced) {
       assert(Math.abs(swatches.getBoundingClientRect().top - beforeTop) < 1, 'Opening the controls displaced the swatches on click');
       for (let i = 0; i < 16 && Number(doc.documentElement.style.getPropertyValue('--caption-exit')) < .1; i++) await ready();
       assert(Number(doc.documentElement.style.getPropertyValue('--tool-entry')) === 0, 'The departing caption should lead the controls');
     }
-    for (let i = 0; !doc.querySelector('#essay').hidden && i < 60; i++) await ready();
+    let staggered = false, lastProgress = 0;
+    const deadline = performance.now() + 2500;
+    while (!doc.querySelector('#essay').hidden && performance.now() < deadline) {
+      const progress = name => Number(doc.documentElement.style.getPropertyValue(name));
+      const model = progress('--studio-reveal');
+      assert(model >= lastProgress && model <= 1, 'Playground motion reversed or overshot');
+      lastProgress = model;
+      if (progress('--tool-entry') > progress('--palette-entry') &&
+          progress('--palette-entry') > progress('--hint-entry')) staggered = true;
+      const bounds = plot.getBoundingClientRect();
+      assert(['x', 'y', 'width', 'height'].every(key => bounds[key] === plotBounds[key]),
+        'Desktop plot moved during the handoff');
+      assert(Math.abs(swatches.getBoundingClientRect().top - beforeTop) < 1, 'Desktop swatches moved during the handoff');
+      await ready();
+    }
+    assert(reduced || staggered, 'Space selector, palette tools and hints should arrive in sequence');
     assert(doc.querySelector('#plot') === plot && !doc.querySelector('main').inert && doc.querySelector('#essay').hidden &&
       doc.querySelector('#space-title').textContent === 'RGB', 'Final CTA did not hand off the RGB view');
     assert(paletteTools.every(shown) && !paletteTools[1].closest('[inert]'), 'Entering the playground should reveal and enable the palette tools');

@@ -17,10 +17,10 @@ import {
   trackValueAt,
 } from './model.mjs?v=no-hue-badge';
 import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camera.mjs?v=curve-routes';
-import { drawPlot, guideAt } from './plot.mjs?v=steady-grid';
+import { drawPlot, guideAt } from './plot.mjs?v=axis-handoff';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { mobileLayout, reachedChapter, reveal, startEssay } from './story.mjs?v=direct-poses';
+import { mobileLayout, reachedChapter, reveal, startEssay } from './story.mjs?v=axis-handoff';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
@@ -309,7 +309,7 @@ function paint(timestamp = performance.now()) {
   const viewCamera = { ...camera, zoom: camera.zoom * spaceZoom[state.key] * mobileMagnification * (presentation ? 1 : playgroundScale) };
   if (presentation) {
     Object.assign(viewCamera, presentation.camera);
-    viewCamera.zoom *= presentation.zoomFactor * lerp(1, playgroundScale, presentation.unlock);
+    viewCamera.zoom *= lerp(presentation.zoomFactor, playgroundScale, presentation.unlock);
     scene.presentation = presentation;
     if (mobileLayout.matches) scene.storySilhouette = byId('story-silhouette');
     scene.controls = [presentation.marker, ...state.controls.slice(1)];

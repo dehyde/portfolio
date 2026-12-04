@@ -728,8 +728,7 @@ function pointTagBounds(x, y) {
   return { left: x + 14, top: y - 19, right: x + 39, bottom: y - 2 };
 }
 
-function placeLabel(x, y, labelWidth, width, height, obstacles) {
-  const direction = Math.atan2(y - height / 2, x - width / 2);
+function placeLabel(x, y, labelWidth, width, height, obstacles, direction) {
   let best,
     minimumOverlap = Infinity;
   for (const gap of [10, 26, 46]) {
@@ -771,11 +770,16 @@ function drawAxisLabels(ctx, axes, project, width, height, obstacles) {
   ctx.fillStyle = '#e6e6e6';
   ctx.strokeStyle = '#272727';
   ctx.lineWidth = 3;
-  for (const { text, position } of axes.flatMap((axis) => axis.labels)) {
+  for (const { text, position, fullPosition, opacity = 1 } of axes.flatMap((axis) => axis.labels)) {
     const [x, y] = project(position);
     if (x < 0 || x > width || y < 0 || y > height) continue;
     const labelWidth = ctx.measureText(text).width;
-    const best = placeLabel(x, y, labelWidth, width, height, obstacles);
+    // Growing axes keep the same label bearing all the way to their full tip.
+    const [endX, endY] = fullPosition ? project(fullPosition) : [x, y];
+    const direction = Math.atan2(endY - height / 2, endX - width / 2);
+    const best = placeLabel(x, y, labelWidth, width, height, obstacles, direction);
+    ctx.save();
+    ctx.globalAlpha *= opacity;
     const nearX = Math.max(best.box.left, Math.min(x, best.box.right));
     const nearY = Math.max(best.box.top, Math.min(y, best.box.bottom));
     if (Math.hypot(x - nearX, y - nearY) > 15) {
@@ -793,6 +797,7 @@ function drawAxisLabels(ctx, axes, project, width, height, obstacles) {
     }
     ctx.strokeText(text, best.left, best.middle);
     ctx.fillText(text, best.left, best.middle);
+    ctx.restore();
     obstacles.push(best.box);
   }
   ctx.restore();
@@ -900,7 +905,10 @@ function drawRgbConstruction(ctx, project, axes, { channels, opacity }) {
     points: axis.points.map(({ position, color }) => ({
       position: extend(position), color: color.map(value => value * channels[i]),
     })),
-    labels: channels[i] < .12 ? [] : axis.labels.map(label => ({ ...label, position: extend(label.position) })),
+    labels: channels[i] < .12 ? [] : axis.labels.map(label => ({
+      ...label, position: extend(label.position), fullPosition: label.position,
+      opacity: clamp((channels[i] - .12) / .14),
+    })),
   }]);
 }
 
@@ -971,6 +979,7 @@ export function drawPlot(canvas, space, camera, scene, miniature = false, transi
       : (sample) => toScreen(sample.rgb);
   const curve = scene.path.map(projectSample);
   const stops = scene.controls.map((rgb, i) => project(controlPosition(space, rgb, scene.freeHandles?.[i])));
+  const stopOpacity = i => (i === 0 ? view?.markerOpacity : i === stops.length - 1 ? view?.pair : view?.handles) ?? 1;
   const endpointRadius = 8.5;
   const maxEndpointGrowth = 16;
   const heldGrowth = (index) => maxEndpointGrowth * Math.max(
@@ -1003,7 +1012,7 @@ export function drawPlot(canvas, space, camera, scene, miniature = false, transi
     const obstacles = [
       ...curve.map((point) => around(point, 5)),
       ...samples.map((point, i) => around(point, scene.hoverSwatch === i ? 14 : 6)),
-      ...stops.map((point, i) => around(point, 15 + heldGrowth(i))),
+      ...stops.flatMap((point, i) => build && !stopOpacity(i) ? [] : [around(point, 15 + heldGrowth(i))]),
       ...guides.map(({ x, y }) => around([x, y], 10)),
     ];
     if (thirdCandidate) {
@@ -1072,8 +1081,7 @@ export function drawPlot(canvas, space, camera, scene, miniature = false, transi
     ctx.restore();
     const handles = stops.map(([x, y, z], i) => ({ x, y, z, i })).sort((a, b) => a.z - b.z);
     for (const { x, y, i } of handles) {
-      const opacity = i === 0 ? view?.markerOpacity : i === stops.length - 1 ? view?.pair : view?.handles;
-      ctx.globalAlpha = (1 - amount) * (opacity ?? 1);
+      ctx.globalAlpha = (1 - amount) * stopOpacity(i);
       if (!ctx.globalAlpha) continue;
       const active = scene.selected === i,
         hover = scene.hoverHandle === i,

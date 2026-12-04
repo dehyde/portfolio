@@ -90,7 +90,8 @@ frame.addEventListener('load', async () => {
       'A stationary held pointer should enter as soon as the fill completes');
     const firstExitY = swatches.getBoundingClientRect().top;
     assert(Math.abs(firstExitY - storyY) <= 14, 'Palette jumped as the playground transition began');
-    await wait(600);
+    const deadline = performance.now() + 2000;
+    while (!doc.querySelector('#essay').hidden && performance.now() < deadline) await wait(20);
     assert(doc.querySelector('#essay').hidden && doc.querySelector('#space-title').textContent === 'RGB',
       'Holding must use the final RGB playground handoff');
     assert(swatches.getBoundingClientRect().bottom < win.innerHeight,
