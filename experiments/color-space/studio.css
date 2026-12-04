@@ -1690,7 +1690,7 @@ button.swatch:is(:hover, :focus-visible)::after { opacity: 1; }
 .about-menu summary:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 .about-card {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 10;
-  width: min(320px, calc(100vw - 32px)); padding: 20px;
+  width: min(390px, calc(100vw - 32px)); max-height: calc(100dvh - 88px); overflow-y: auto; overscroll-behavior: contain; padding: 20px;
   border: 1px solid #ffffff25; border-radius: 10px; background: #292929;
   box-shadow: 0 8px 28px #0006; color: #c6c6c6;
   font: 13px/1.55 var(--body-font);
