@@ -1,6 +1,9 @@
 import { axesFor, positionOf, hex, channelGuides, channelTrack, clamp, controlPosition, lerp, spaces } from './model.mjs?v=no-hue-badge';
 import { cameraTransform } from './camera.mjs?v=curve-routes';
 import { projectedCloud, screenCloud, sliceContours } from './cloud.mjs?v=pair-paths';
+import { createThirdColorSampler } from './story-third-color.mjs?v=1';
+
+const thirdSamplers = new WeakMap();
 
 // Each half shows saturation from neutral to its hue on the ring.
 export function hslSaturationReference(yaw) {
@@ -967,6 +970,17 @@ export function drawPlot(canvas, space, camera, scene, miniature = false, transi
     index === 0 ? view?.markerFocus ?? 0 : 0,
   );
   const samples = scene.samples.map(projectSample);
+  let thirdCandidate;
+  if (!miniature && space === spaces.hsl && view?.thirdCandidate && view.thirdCandidate.opacity > 0) {
+    const endpoints = [scene.controls[0], scene.controls.at(-1)];
+    const key = [w, h, camera.yaw, camera.pitch, camera.roll, camera.zoom, ...endpoints.flat()].join('/');
+    let cached = thirdSamplers.get(canvas);
+    if (!cached || cached.key !== key) {
+      cached = { key, sample: createThirdColorSampler(transform, endpoints, w, h) };
+      thirdSamplers.set(canvas, cached);
+    }
+    thirdCandidate = cached.sample(view.thirdCandidate.phase);
+  }
   const freeHandle = scene.freeHandles?.[scene.selected];
   const guideCoords = freeHandle && spaces[freeHandle.space] === space
     ? space.unproject(freeHandle.position)
@@ -984,6 +998,10 @@ export function drawPlot(canvas, space, camera, scene, miniature = false, transi
       ...stops.map((point, i) => around(point, 15 + heldGrowth(i))),
       ...guides.map(({ x, y }) => around([x, y], 10)),
     ];
+    if (thirdCandidate) {
+      obstacles.push(around(thirdCandidate.screen, 20));
+      obstacles.push(around([thirdCandidate.screen[0], thirdCandidate.screen[1] - 30], 20));
+    }
     for (const [i, [x, y]] of stops.entries()) {
       if (i === scene.selected && scene.heldAxis != null) obstacles.push(pointTagBounds(x + heldGrowth(i), y));
     }
@@ -1120,9 +1138,45 @@ export function drawPlot(canvas, space, camera, scene, miniature = false, transi
         ctx.fillText(label, tag.left + 5, y - 7);
       }
     }
+    if (thirdCandidate) {
+      const [x, y] = thirdCandidate.screen;
+      const nearestEndpoint = Math.min(...[stops[0], stops.at(-1)].map(point => Math.hypot(x - point[0], y - point[1])));
+      const lift = nearestEndpoint < 26 ? 30 * (1 - nearestEndpoint / 26) : 0;
+      const cy = y - lift;
+      const opacity = view.thirdCandidate.opacity;
+      ctx.save();
+      ctx.globalAlpha = opacity * (1 - amount);
+      ctx.setLineDash([3, 5]);
+      strokePath(ctx, [stops[0], [x, y], stops.at(-1)], 'rgba(230,230,230,.48)', 1);
+      ctx.setLineDash([]);
+      if (lift > 1) {
+        ctx.setLineDash([2, 3]);
+        strokePath(ctx, [[x, y], [x, cy]], 'rgba(230,230,230,.6)', 1);
+        ctx.setLineDash([]);
+        disc(ctx, x, y, 2.5, hex(thirdCandidate.rgb));
+      }
+      const corners = [[-12, -5], [-5, -7], [-3, -14], [2, -9], [10, -12],
+        [8, -5], [15, -1], [9, 3], [12, 10], [3, 7], [-3, 14], [-6, 7], [-13, 8], [-9, 1]];
+      ctx.beginPath();
+      corners.forEach(([dx, dy], i) => {
+        const px = x + dx * opacity, py = cy + dy * opacity;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.lineJoin = 'miter';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#1c1c1c';
+      ctx.stroke();
+      ctx.fillStyle = hex(thirdCandidate.rgb);
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(255,255,255,.7)';
+      ctx.stroke();
+      ctx.restore();
+    }
     ctx.restore();
     return {
-      handles, guides, transform, gridAnimating,
+      handles, guides, transform, gridAnimating, thirdCandidate,
       frontDepth: () => nearestDepth(space, project),
       projectBoundary: () => gamutMesh(space).map(face => face.map(project)),
     };

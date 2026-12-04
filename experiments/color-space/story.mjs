@@ -1,12 +1,12 @@
 // Scroll supplies temporary presentation values to the studio's existing renderer.
 import { channelGuides, channelTrack, clamp, editableColor, fromHex, hex, isEditablePosition, lerp, positionOf, spaces, trackValueAt } from './model.mjs?v=no-hue-badge';
-import { guideAt } from './plot.mjs?v=mobile-contour';
+import { guideAt } from './plot.mjs?v=third-example';
 import { homeCamera, moveProjectedPoint, setEndpointSlice } from './camera.mjs?v=curve-routes';
 import { createStoryCursor } from './story-cursor.mjs?v=continuous-cursor';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 
 import { bindStoryFinish } from './story-finish.mjs?v=mobile-pull';
-import { createMobileStoryMotion } from './story-mobile-motion.mjs?v=faster-examples';
+import { createMobileStoryMotion } from './story-mobile-motion.mjs?v=scroll-response';
 
 export const mobileLayout = matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-height: 540px)');
 const touchInput = matchMedia('(hover: none) and (pointer: coarse)');
@@ -120,7 +120,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   ].map(colors => colors.map(fromHex))];
   let pairChosen = false;
   let lastPairBeat = -1;
-  let mobilePairActive = false, mobileRouteBeat;
+  let mobilePairActive = false, mobileRouteBeat, mobileThirdReady = false;
   let exitProgress = 0, exitFrame = 0;
   const freeHandles = [null, null, null, null];
   let activeControls, activeFreeHandles;
@@ -181,7 +181,10 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     delete root.dataset.storyExit;
     delete root.dataset.storyRgbChapter;
     delete root.dataset.storyPair;
+    delete root.dataset.storyThird;
+    root.style.removeProperty('--third-presence');
     root.style.removeProperty('--story-pair-frame');
+    root.style.removeProperty('--story-third-frame');
     skip.parentElement.hidden = false;
     skip.inert = false;
     events.abort();
@@ -328,7 +331,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       : previouslyViewedChapter > index && chapter.id === 'routes' && mobileRouteBeat !== undefined
         ? mobileRouteBeat : scrollBeat;
     const automaticBeat = mobileMotion(chapter.id, motionSeed,
-      mobileLayout.matches && touchInput.matches && !motion.matches && !dragging && manualChapter !== index && !(chapter.id === 'pair' && pairChosen) && !exitFrame);
+      mobileLayout.matches && touchInput.matches && !motion.matches && !dragging && manualChapter !== index && !(chapter.id === 'pair' && pairChosen) && !exitFrame, top);
     const named = namedColorAt(naming ? automaticBeat : numbering ? scrollBeat : 1, !naming, motion.matches);
     const labelRoll = numbering ? (motion.matches ? 1 : reveal(scrollBeat, 0, .085)) : 1;
     const ring = demonstrate('hue', .02, .12);
@@ -351,6 +354,14 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
         setPairColor(i, examples[first][i].map((v, channel) => lerp(v, examples[second][i][channel], mix)));
       }
     }
+    const third = chapter.id === 'third';
+    const mobileThird = mobileLayout.matches && touchInput.matches && !motion.matches;
+    if (!third) mobileThirdReady = false;
+    else if (mobileThird && automaticBeat >= .10) mobileThirdReady = true;
+    const thirdEntrance = mobileThird && mobileThirdReady ? 1 : reveal(automaticBeat, 0, .10);
+    const thirdPresence = third ? thirdEntrance * (1 - reveal(leaving, .1, .85)) : 0;
+    root.toggleAttribute('data-story-third', third && thirdPresence > 0);
+    root.style.setProperty('--third-presence', String(thirdPresence));
     const path = demonstrate('linear', .23, .62);
     const firstBend = dragAmount('path');
     const lastBend = dragAmount('handles');
@@ -425,9 +436,17 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       : index === finalIndex - 2 ? reveal(leaving, 0, 1) : 0;
     const pairFrame = index === pairChapter ? 1 - reveal(leaving, 0, 1)
       : index === pairChapter - 1 ? reveal(leaving, 0, 1) : 0;
+    const thirdIndex = chapterIndices.get('third');
+    const thirdFrame = index === thirdIndex ? 1 - reveal(leaving, 0, 1)
+      : index === thirdIndex - 1 ? reveal(leaving, 0, 1) : 0;
     root.style.setProperty('--story-pair-frame', String(pairFrame));
+    root.style.setProperty('--story-third-frame', String(thirdFrame));
     root.style.setProperty('--studio-reveal', String(unlock));
-    root.style.setProperty('--guide-plot-height', lerp(mobileLayout.matches ? lerp(rgbChapter ? 46 : 60, 36, pairFrame) : chapter.id === 'pair' ? 36 : rgbChapter ? 46 : 60, 100, unlock) + '%');
+    const compactThird = mobileLayout.matches && window.innerWidth <= 380 && window.innerHeight <= 600;
+    const storyHeight = mobileLayout.matches
+      ? lerp(lerp(rgbChapter ? 46 : 60, 36, pairFrame), 45, compactThird ? thirdFrame : 0)
+      : chapter.id === 'pair' ? 36 : rgbChapter ? 46 : 60;
+    root.style.setProperty('--guide-plot-height', lerp(storyHeight, 100, unlock) + '%');
     root.style.setProperty('--guide-plot-top', (5 * (1 - unlock)) + '%');
     main.inert = showPair < 1 || Boolean(exitFrame);
     palette.inert = main.inert;
@@ -469,6 +488,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       outgoingLabel: labelRoll < 1 ? named.name : null, labelRoll,
       readout: guideAxis != null || chapter.id === 'hue' || (selected === null && !pointDrag?.axis) ? readout : '',
       pair: showPair * modelReveal, path: path * curveReveal, handles: handles * curveReveal, controls: activeControls, freeHandles: activeFreeHandles,
+      thirdCandidate: thirdPresence > 0 ? { phase: automaticBeat, opacity: thirdPresence } : null,
       cubeConstruction, volume: depth, referenceOpacity: modelReveal * grid * lerp(1, .35, questionFocus),
       axisOpacity: axisReveal * ring * lerp(1, .23, questionFocus),
       axisMode: depth ? 'all' : 'hue',

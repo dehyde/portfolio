@@ -38,6 +38,19 @@ try {
       Math.abs(parseInt(value.slice(offset, offset + 2), 16) - parseInt(b[i].slice(offset, offset + 2), 16)) <= 12));
     assert(close(colors(), frozen), 'Colors jumped when returning to the pair chapter: ' + frozen.join() + ' → ' + colors().join());
 
+    doc = await open('third');
+    await wait(450);
+    const thirdSwatches = doc.querySelector('#swatches');
+    const thirdFirst = thirdSwatches.style.getPropertyValue('--third-color');
+    const fixedEndpoints = [...thirdSwatches.querySelectorAll('.swatch .value')].map(el => el.textContent).join();
+    assert(doc.documentElement.hasAttribute('data-story-third') && thirdFirst,
+      'The third-color candidate did not appear');
+    await wait(2500);
+    assert(thirdSwatches.style.getPropertyValue('--third-color') !== thirdFirst,
+      'Third-color candidates did not change automatically');
+    assert([...thirdSwatches.querySelectorAll('.swatch .value')].map(el => el.textContent).join() === fixedEndpoints,
+      'The third-color example changed the palette endpoints');
+
     doc = await open('routes');
     const plot = doc.querySelector('#plot');
     const first = plot.toDataURL();

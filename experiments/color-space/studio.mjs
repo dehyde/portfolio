@@ -17,10 +17,10 @@ import {
   trackValueAt,
 } from './model.mjs?v=no-hue-badge';
 import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camera.mjs?v=curve-routes';
-import { drawPlot, guideAt } from './plot.mjs?v=mobile-contour';
+import { drawPlot, guideAt } from './plot.mjs?v=third-example';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { mobileLayout, reveal, startEssay } from './story.mjs?v=final-continuity';
+import { mobileLayout, reveal, startEssay } from './story.mjs?v=third-example';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
@@ -298,6 +298,13 @@ function paint(timestamp = performance.now()) {
   layout = drawPlot(canvas, spaces[state.key], viewCamera, scene);
   if (presentation) {
     story?.positionPlot(layout);
+    if (layout?.thirdCandidate) {
+      const color = hex(layout.thirdCandidate.rgb);
+      const swatch = byId('swatches');
+      swatch.style.setProperty('--third-color', color);
+      swatch.style.setProperty('--third-ink', contrast(layout.thirdCandidate.rgb));
+      swatch.style.setProperty('--third-value', '"' + color + '"');
+    }
   }
   if (!mobileLayout.matches && (!presentation || presentation.unlock > 0)) {
     for (const [key, mini] of miniatures) {

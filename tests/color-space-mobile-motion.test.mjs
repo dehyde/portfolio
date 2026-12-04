@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createMobileStoryMotion } from '../experiments/color-space/story-mobile-motion.mjs';
+
+test('scrolling gently accelerates mobile examples while axes stay scroll-driven', () => {
+  const performanceDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'performance');
+  const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  let time = 0;
+  Object.defineProperty(globalThis, 'performance', { configurable: true, value: { now: () => time } });
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { hidden: false } });
+  const controller = new AbortController();
+  try {
+    const progress = createMobileStoryMotion(() => {}, controller.signal);
+    const initial = progress('pair', .1, true, 100);
+    time += 100;
+    const resting = progress('pair', .1, true, 100);
+    time += 100;
+    const scrolling = progress('pair', .1, true, 150);
+    assert.ok(scrolling - resting > resting - initial, 'scrolling adds a small speed boost');
+    assert.ok(scrolling - resting < .03, 'the added progress remains bounded');
+    assert.equal(progress('hue', .37, true, 150), .37, 'axis movement stays scroll-driven');
+    assert.equal(progress('pair', .42, false, 150), .42, 'disabled motion follows scroll');
+  } finally {
+    controller.abort();
+    Object.defineProperty(globalThis, 'performance', performanceDescriptor);
+    if (documentDescriptor) Object.defineProperty(globalThis, 'document', documentDescriptor);
+    else delete globalThis.document;
+  }
+});

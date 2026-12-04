@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Third-color story example</title>
+<pre id="results">Running…</pre>
+<iframe title="Color Coordinates" width="1000" height="800"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+const results = document.querySelector('#results');
+const assert = (condition, message) => { if (!condition) throw Error(message); };
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+try {
+  const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+  frame.src = '../experiments/color-space/playground.html?view=story#third';
+  await loaded;
+  const doc = frame.contentDocument;
+  const scroll = doc.querySelector('#essay-scroll'), chapter = doc.querySelector('#third');
+  const duration = chapter.offsetHeight - chapter.firstElementChild.offsetHeight;
+  const color = () => doc.querySelector('#swatches').style.getPropertyValue('--third-color');
+  const endpoints = () => [...doc.querySelectorAll('#swatches .value')].map(el => el.textContent).join();
+  async function seek(amount) {
+    scroll.scrollTop = chapter.offsetTop + duration * amount;
+    await wait(180);
+  }
+  await seek(.12);
+  const first = color(), pair = endpoints();
+  assert(doc.documentElement.hasAttribute('data-story-third') && first, 'The third candidate was not shown');
+  await wait(900);
+  assert(color() === first, 'The desktop candidate should wait for scrolling');
+  await seek(.8);
+  assert(color() && color() !== first, 'The desktop candidate did not respond to scrolling');
+  assert(endpoints() === pair, 'The candidate changed an endpoint');
+  assert(doc.querySelectorAll('#swatches .swatch').length === 2, 'The demonstration changed the actual palette');
+  scroll.scrollTop = doc.querySelector('#hypothesis').offsetTop + 4;
+  await wait(180);
+  assert(!doc.documentElement.hasAttribute('data-story-third'), 'The candidate remained after its chapter');
+  results.textContent = 'PASS: the third example follows scroll and leaves the palette intact.';
+} catch (error) {
+  results.textContent = 'FAIL: ' + error.message;
+  throw error;
+}
+</script>

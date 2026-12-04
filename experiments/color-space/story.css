@@ -22,7 +22,7 @@ html[data-guided] .palette :is(.section-head, .weight-control) { display: none; 
   height: clamp(240px, 62dvh, 580px);
 }
 #essay-scroll :is(#begin, #values, #routes)::after { height: clamp(2000px, 400dvh, 4800px); }
-#essay-scroll :is(#rgb-red, #rgb-green, #rgb-blue, #rgb-pair)::after { height: clamp(560px, 125dvh, 1600px); }
+#essay-scroll :is(#third, #rgb-red, #rgb-green, #rgb-blue, #rgb-pair)::after { height: clamp(560px, 125dvh, 1600px); }
 #essay-scroll :is(#hue, #saturation, #lightness, #pair)::after { height: clamp(2000px, 320dvh, 3800px); }
 #essay-scroll > section:not([data-demonstration]):not(#studio)::after {
   content: '';
@@ -583,4 +583,24 @@ html[data-story-exit] .palette-controls { translate: 0 calc(-6px * (1 - var(--to
     bottom: calc(clamp(24px, 5vh, 54px) + env(safe-area-inset-bottom));
     margin: 0;
   }
+}
+
+/* This temporary middle swatch is an example, not a palette edit. */
+html[data-story-third] #swatches {
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(33.333% * var(--third-presence, 0))) minmax(0, 1fr) !important;
+}
+html[data-story-third] #swatches .swatch:last-child { grid-column: 3; grid-row: 1; }
+html[data-story-third] #swatches .num { visibility: hidden; }
+html[data-story-third] #swatches::after {
+  content: var(--third-value, '');
+  grid-column: 2; grid-row: 1;
+  min-width: 0; overflow: hidden; white-space: nowrap;
+  display: flex; align-items: end; padding: 8px;
+  color: var(--third-ink, #222); background: var(--third-color, transparent);
+  opacity: var(--third-presence, 0);
+  font: 11px var(--mono);
+}
+
+@media (max-width: 380px) and (max-height: 600px) {
+  #third .essay-frame { padding-top: 39dvh; }
 }
