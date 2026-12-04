@@ -28,6 +28,11 @@ try {
   const plot = doc.querySelector('#essay-plot');
   assert(style(plot).touchAction.includes('pan-y'), 'Plot blocks vertical swipes');
   assert(style(doc.querySelector('#lightness .essay-frame')).position === 'sticky', 'Caption is outside the native scroll chain');
+  scroll.scrollTop = doc.querySelector('#rgb-blue').offsetTop + 200;
+  await settle();
+  await settle();
+  assert(doc.documentElement.hasAttribute('data-story-rgb-chapter'), 'RGB story chapter was not recognized');
+  assert(doc.querySelector('#plot').getBoundingClientRect().top >= 59, 'RGB visualization is hidden under the mobile header');
   doc = await open('');
   const top = doc.querySelector('.top');
   const brand = doc.querySelector('.brand').getBoundingClientRect();
