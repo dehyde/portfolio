@@ -125,6 +125,19 @@ try {
   assert(beforeBoundary.every((value, i) => Math.abs(value - afterBoundary[i]) < 2),
     'Pair visualization or palette jumps at the next chapter');
 
+  frame.width = 320;
+  frame.height = 568;
+  await settle();
+  await settle();
+  scroll.scrollTop = pairChapter.offsetTop + pairChapter.offsetHeight * .2;
+  await settle();
+  await settle();
+  assert(doc.querySelector('.pair-studies').getBoundingClientRect().bottom <= doc.querySelector('.palette').getBoundingClientRect().top,
+    'Compact pair examples overlap the palette');
+  frame.width = 390;
+  frame.height = 844;
+  await settle();
+  await settle();
   scroll.scrollTop = doc.querySelector('#rgb-blue').offsetTop + 200;
   await settle();
   await settle();
