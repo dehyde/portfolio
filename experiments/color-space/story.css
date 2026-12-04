@@ -556,3 +556,15 @@ html[data-story-exit] .palette-controls { translate: 0 calc(-6px * (1 - var(--to
 @media (max-width: 380px) and (max-height: 600px) {
   html[data-guided] .palette { --compact-pair-offset: 22px; }
 }
+
+.swipe-contact { opacity: 0; transform-box: fill-box; transform-origin: center; }
+@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  html[data-welcome] .swipe-contact, #story-scroll-reminder[data-visible] .swipe-contact {
+    animation: swipe-contact 2.25s infinite;
+  }
+  @keyframes swipe-contact {
+    0%, 6% { opacity: 0; transform: scale(.55); }
+    14%, 30% { opacity: .65; transform: scale(1); }
+    49%, 100% { opacity: 0; transform: scale(1.45); }
+  }
+}

@@ -20,7 +20,7 @@ import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camer
 import { drawPlot, guideAt } from './plot.mjs?v=mobile-contour';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { mobileLayout, reveal, startEssay } from './story.mjs?v=compact-story';
+import { mobileLayout, reveal, startEssay } from './story.mjs?v=mobile-examples';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
@@ -79,6 +79,8 @@ aboutMenu.addEventListener('keydown', event => {
   aboutSummary.focus({ preventScroll: true });
 });
 const cloudMenu = byId('point-cloud');
+const touchInput = matchMedia('(hover: none) and (pointer: coarse)');
+const mobileRgbScale = () => window.innerWidth <= 380 && window.innerHeight <= 600 ? 1.18 : 1.45;
 const defaultCamera = { ...homeCamera(), zoom: 0.85 };
 const camera = { ...defaultCamera };
 let mobileMagnification = 1;
@@ -276,7 +278,7 @@ function paint(timestamp = performance.now()) {
     path: curveSamples,
     samples: paletteSamples,
   };
-  const mobileCubeScale = mobileLayout.matches && state.key === 'rgb' ? 1.16 : 1;
+  const mobileCubeScale = mobileLayout.matches && state.key === 'rgb' ? (touchInput.matches ? mobileRgbScale() : 1.16) : 1;
   const viewCamera = { ...camera, zoom: camera.zoom * spaceZoom[state.key] * mobileMagnification * (presentation ? 1 : mobileCubeScale) };
   if (presentation) {
     Object.assign(viewCamera, presentation.camera);
@@ -1317,7 +1319,7 @@ function openStoryEntrance() {
     function advance(now) {
       const progress = motion.matches ? 1 : clamp((now - start) / duration);
       const revealControls = reveal(progress, .35, .95);
-      drawPlot(canvas, spaces.rgb, { ...camera, zoom: camera.zoom * spaceZoom.rgb * (mobileLayout.matches ? 1.16 : 1) }, {
+      drawPlot(canvas, spaces.rgb, { ...camera, zoom: camera.zoom * spaceZoom.rgb * (mobileLayout.matches ? (touchInput.matches ? mobileRgbScale() : 1.16) : 1) }, {
         ...state, drawingSpace: spaces[state.drawIn], path: curveSamples, samples: paletteSamples,
         showBoundary: progress < 1, boundaryWidth: lerp(2.1, .85, progress),
         cloudMode: state.cloudMode,

@@ -47,6 +47,15 @@ try {
     assert(hand.display !== 'none' && cue.querySelector('.swipe-finger'), 'Touch swipe indicator is missing');
     assert(hand.animationName === (frame.contentWindow.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : 'story-swipe'), 'Touch swipe animation does not respect motion preferences');
     const finger = cue.querySelector('.swipe-hand');
+    const contact = cue.querySelector('.swipe-contact');
+    assert(contact, 'Touch cue should include a contact indicator');
+    const contactAnimation = contact.getAnimations()[0];
+    if (contactAnimation) {
+      contactAnimation.pause();
+      contactAnimation.currentTime = contactAnimation.effect.getTiming().duration * .2;
+      assert(Number(frame.contentWindow.getComputedStyle(contact).opacity) > .5, 'Touch contact indicator should appear during the swipe');
+      contactAnimation.play();
+    }
     assert(hand.transformOrigin === '13px 27px', 'Swipe must pivot at the wrist');
     const gesture = finger.getAnimations()[0];
     if (gesture) {
@@ -192,7 +201,7 @@ try {
   firstSwatch.click();
   assert(editor.hidden && doc.querySelector('#selection-description').textContent, 'Mobile swatch must select without opening the editor');
   assert(!firstSwatch.hasAttribute('aria-haspopup') && firstSwatch.getAttribute('aria-controls') === 'plot', 'Mobile swatch describes a missing dialog');
-  const view = cameraTransform({ yaw: -.62, pitch: .34, zoom: .6375 * 1.12 }, canvas.clientWidth / 2, canvas.clientHeight / 2 - 24,
+  const view = cameraTransform({ yaw: -.62, pitch: .34, zoom: .85 * .82 * (frame.contentWindow.matchMedia('(hover: none) and (pointer: coarse)').matches ? 1.45 : 1.16) }, canvas.clientWidth / 2, canvas.clientHeight / 2 - 24,
     Math.min(canvas.clientWidth / 3.65, canvas.clientHeight / 3.35));
   const [px, py] = view.project(positionOf(spaces.rgb, fromHex('#5241C8')));
   const rect = canvas.getBoundingClientRect();

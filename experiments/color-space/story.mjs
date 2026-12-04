@@ -6,8 +6,10 @@ import { createStoryCursor } from './story-cursor.mjs?v=continuous-cursor';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 
 import { bindStoryFinish } from './story-finish.mjs?v=mobile-pull';
+import { createMobileStoryMotion } from './story-mobile-motion.mjs?v=1';
 
 export const mobileLayout = matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-height: 540px)');
+const touchInput = matchMedia('(hover: none) and (pointer: coarse)');
 let storyCursor;
 
 export function reveal(t, start, end) {
@@ -118,6 +120,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   ].map(colors => colors.map(fromHex))];
   let pairChosen = false;
   let lastPairBeat = -1;
+  let mobilePairActive = false, mobileRouteBeat;
   let exitProgress = 0, exitFrame = 0;
   const freeHandles = [null, null, null, null];
   let activeControls, activeFreeHandles;
@@ -148,6 +151,10 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
 
   let pending = 0;
   let previousProgress = -1;
+  const mobileMotion = createMobileStoryMotion(() => {
+    previousProgress = -1;
+    schedule();
+  }, events.signal);
   let previousChapter = 0;
   let moveProgress = 0;
   let lastDragFrame, grabOffset;
@@ -295,6 +302,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
         lastDragFrame = undefined;
       }
     }
+    const previouslyViewedChapter = previousChapter;
     previousChapter = index;
 
     function dragAmount(id) {
@@ -313,14 +321,26 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
 
     const naming = chapter.id === 'begin';
     const numbering = chapter.id === 'values';
-    const named = namedColorAt(naming || numbering ? scrollBeat : 1, !naming, motion.matches);
+    const motionSeed = previouslyViewedChapter > index && chapter.id === 'pair' && mobilePairActive
+      ? lastPairBeat
+      : previouslyViewedChapter > index && chapter.id === 'routes' && mobileRouteBeat !== undefined
+        ? mobileRouteBeat : scrollBeat;
+    const automaticBeat = mobileMotion(chapter.id, motionSeed,
+      mobileLayout.matches && touchInput.matches && !motion.matches && !dragging && manualChapter !== index && !(chapter.id === 'pair' && pairChosen) && !exitFrame);
+    const named = namedColorAt(naming ? automaticBeat : numbering ? scrollBeat : 1, !naming, motion.matches);
     const labelRoll = numbering ? (motion.matches ? 1 : reveal(scrollBeat, 0, .085)) : 1;
     const ring = demonstrate('hue', .02, .12);
     const depth = prepare('lightness');
     const showPair = prepare('pair');
     const pairChapter = chapterIndices.get('pair');
-    const pairBeat = index < pairChapter ? 0 : index === pairChapter ? scrollBeat : 1;
-    if (!pairChosen && lastPairBeat !== pairBeat) {
+    const pairBeat = index < pairChapter ? 0 : index === pairChapter ? automaticBeat : 1;
+    if (!mobileLayout.matches || !touchInput.matches || motion.matches) {
+      mobilePairActive = false;
+      mobileRouteBeat = undefined;
+    }
+    if (index < pairChapter) mobilePairActive = false;
+    if (index === pairChapter && mobileLayout.matches && touchInput.matches && !motion.matches && !pairChosen) mobilePairActive = true;
+    if (!pairChosen && !(mobilePairActive && index > pairChapter) && lastPairBeat !== pairBeat) {
       lastPairBeat = pairBeat;
       const place = pairBeat * (examples.length - 1);
       const first = Math.floor(place), second = Math.min(examples.length - 1, first + 1);
@@ -336,7 +356,10 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     const onDisk = index >= chapterIndices.get('saturation');
     const grid = demonstrate('saturation', .04, .22);
     const routesChapter = chapterIndices.get('routes');
-    const routeBeat = index < routesChapter ? 0 : index === routesChapter ? scrollBeat : 1;
+    if (index < routesChapter) mobileRouteBeat = undefined;
+    if (index === routesChapter && mobileLayout.matches && touchInput.matches && !motion.matches && manualChapter !== index)
+      mobileRouteBeat = automaticBeat;
+    const routeBeat = index < routesChapter ? 0 : index === routesChapter ? automaticBeat : mobileRouteBeat ?? 1;
     const step = (start, end) => motion.matches ? Number(routeBeat >= end) : reveal(routeBeat, start, end);
     const route = step(.26, .40) + step(.59, .73);
     // Turn after each path settles, holding the viewpoint during the next bend.
@@ -434,7 +457,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
         pitch: clamp(lerp(lerp(Math.PI/2, spaces.hsl.camera.pitch, depth) - .48 * sideView + routePitch, cubeCamera.pitch, cubeFocus) + pitchOffset * depth, -1.5, Math.PI/2),
         roll: -.17 * sideView,
       },
-      zoomFactor: lerp(1.65, 1, depth) * lerp(1, .74, questionFocus) * (mobileLayout.matches ? lerp(1, rgbChapter ? 1.32 : 1.5 + .15 * pairFrame, depth * (1 - unlock)) : 1) *
+      zoomFactor: lerp(1.65, 1, depth) * lerp(1, .74, questionFocus) * (mobileLayout.matches ? lerp(1, rgbChapter ? (finalChapter && touchInput.matches && window.innerHeight > 600 ? 1.5 : 1.32) : 1.5 + .15 * pairFrame, depth * (1 - unlock)) : 1) *
         (finalChapter && mobileLayout.matches && window.innerWidth <= 380 && window.innerHeight <= 600 ? lerp(.7, 1, unlock) : 1),
       count: rgbChapter && rgbPath < 1 ? 2 : paletteCount,
       marker, markerOpacity: modelReveal, markerScale: named.scale, markerFocus: named.focus * (1 - ring),
