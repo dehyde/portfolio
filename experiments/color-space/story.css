@@ -226,7 +226,6 @@ html[data-guided] #plot { filter: var(--question-blur, none); }
   }
   html[data-guided][data-story-rgb-chapter] #plot { top: max(var(--guide-plot-top, 5%), calc(60px * (1 - var(--studio-reveal, 0)))); }
   html[data-guided] .palette { bottom: calc(82px + env(safe-area-inset-bottom)); }
-  html[data-story-rgb] .palette { bottom: calc(8px + env(safe-area-inset-bottom)); }
   html[data-guided] .palette .palette-controls { display: flex; }
   #pair .essay-frame { padding-top: 40dvh; }
   :is(#rgb-red, #rgb-green, #rgb-blue, #rgb-pair, #studio) .essay-frame { padding-top: 46dvh; padding-bottom: 140px; }
@@ -244,7 +243,6 @@ html[data-guided] #plot { filter: var(--question-blur, none); }
   html[data-guided] .palette {
     bottom: calc(82px + (clamp(24px, 5vh, 54px) - 43px - var(--compact-pair-offset, 0px)) * var(--story-pair-frame, 0) + env(safe-area-inset-bottom));
   }
-  html[data-story-rgb] .palette { bottom: calc(8px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 760px) and (max-height: 700px) {
   html[data-guided] #plot {
@@ -457,6 +455,10 @@ html[data-story-exit] #studio .essay-frame {
   opacity: calc(1 - var(--caption-exit));
   transform: translateY(calc(-52px * var(--caption-exit)));
 }
+html[data-story-exit] .story-shortcuts {
+  opacity: calc(1 - var(--caption-exit));
+  pointer-events: none;
+}
 html[data-story-exit] .palette { translate: 0 var(--swatch-offset); }
 html[data-story-exit] .palette .section-head { display: flex; }
 html[data-story-exit] .palette .weight-control {
@@ -473,7 +475,7 @@ html[data-story-exit] :is(.palette .section-head, .palette .weight-control) {
 }
 html[data-story-exit] .palette-controls { translate: 0 calc(-6px * (1 - var(--tool-entry))); }
 @media (max-width: 760px) {
-  html[data-story-exit][data-story-rgb] .palette { bottom: 20px; }
+  html[data-story-exit] .palette { bottom: 20px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html[data-playground-arrival] .palette-actions {
@@ -570,5 +572,15 @@ html[data-story-exit] .palette-controls { translate: 0 calc(-6px * (1 - var(--to
     0%, 6% { opacity: 0; transform: scale(.55); }
     14%, 30% { opacity: .65; transform: scale(1); }
     49%, 100% { opacity: 0; transform: scale(1.45); }
+  }
+}
+
+@media (max-width: 380px) and (max-height: 600px) and (hover: none) and (pointer: coarse) {
+  #studio .finish-action {
+    position: fixed;
+    left: 18px;
+    right: auto;
+    bottom: calc(clamp(24px, 5vh, 54px) + env(safe-area-inset-bottom));
+    margin: 0;
   }
 }

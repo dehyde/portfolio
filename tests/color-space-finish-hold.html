@@ -88,11 +88,13 @@ frame.addEventListener('load', async () => {
     await wait(850);
     assert(doc.documentElement.hasAttribute('data-story-exit') || doc.querySelector('#essay').hidden,
       'A stationary held pointer should enter as soon as the fill completes');
+    const firstExitY = swatches.getBoundingClientRect().top;
+    assert(Math.abs(firstExitY - storyY) <= 14, 'Palette jumped as the playground transition began');
     await wait(600);
     assert(doc.querySelector('#essay').hidden && doc.querySelector('#space-title').textContent === 'RGB',
       'Holding must use the final RGB playground handoff');
-    assert(Math.abs(swatches.getBoundingClientRect().top - storyY) <= 14 &&
-      swatches.getBoundingClientRect().bottom < win.innerHeight, 'Handoff pushed the palette out of the phone viewport');
+    assert(swatches.getBoundingClientRect().bottom < win.innerHeight,
+      'Handoff pushed the palette out of the phone viewport');
     document.querySelector('#results').textContent = 'PASS: deliberate pull, cancellation, progress and completion.';
   } catch (e) { document.querySelector('#results').textContent = 'FAIL: ' + e.message; }
 }, { once: true });

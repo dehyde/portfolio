@@ -149,6 +149,19 @@ try {
   assert(beforeBoundary.every((value, i) => Math.abs(value - afterBoundary[i]) < 2),
     'Pair visualization or palette jumps at the next chapter');
 
+  async function checkFinalBoundary() {
+    const studio = doc.querySelector('#studio');
+    const position = studio.offsetTop;
+    const before = await framing(position - 3);
+    const shortcutBefore = !doc.querySelector('.story-shortcuts').hidden;
+    const after = await framing(position + 3);
+    const shortcutAfter = !doc.querySelector('.story-shortcuts').hidden;
+    assert(before.every((value, i) => Math.abs(value - after[i]) < 2),
+      'Visualization or palette jumps at the final chapter');
+    assert(shortcutBefore && shortcutAfter, 'Playground shortcut changes at the final chapter');
+  }
+  await checkFinalBoundary();
+
   frame.width = 320;
   frame.height = 568;
   await settle();
@@ -167,6 +180,17 @@ try {
   const compactAfter = await framing(compactBoundary + 3);
   assert(compactBefore.every((value, i) => Math.abs(value - compactAfter[i]) < 2),
     'Compact pair visualization or palette jumps at the next chapter');
+  await checkFinalBoundary();
+  if (frame.contentWindow.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+    scroll.scrollTop = scroll.scrollHeight;
+    await settle();
+    await settle();
+    const cta = doc.querySelector('#finish-story').getBoundingClientRect();
+    const swatches = doc.querySelector('#swatches').getBoundingClientRect();
+    const shortcut = doc.querySelector('#skip-essay').getBoundingClientRect();
+    assert(cta.top >= swatches.bottom && cta.right <= shortcut.left,
+      'Compact final actions overlap the palette or shortcut');
+  }
   frame.width = 390;
   frame.height = 844;
   await settle();

@@ -179,7 +179,6 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       setTimeout(() => delete root.dataset.playgroundArrival, 220);
     }
     delete root.dataset.storyExit;
-    delete root.dataset.storyRgb;
     delete root.dataset.storyRgbChapter;
     delete root.dataset.storyPair;
     root.style.removeProperty('--story-pair-frame');
@@ -416,12 +415,14 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       channels: ['rgb-red', 'rgb-green', 'rgb-blue'].map(id => demonstrate(id, .10, .82)),
       opacity: 1 - endpointReveal,
     } : null;
-    root.toggleAttribute('data-story-rgb', finalChapter);
     root.toggleAttribute('data-story-rgb-chapter', rgbChapter);
     root.toggleAttribute('data-story-pair', chapter.id === 'pair');
-    skip.inert = finalChapter;
-    skip.parentElement.hidden = finalChapter;
+    skip.inert = finalChapter && !mobileLayout.matches;
+    skip.parentElement.hidden = finalChapter && !mobileLayout.matches;
     const unlock = reveal(exitProgress, .14, .93);
+    const finalIndex = chapterIndices.get('studio');
+    const compactFinal = index >= finalIndex - 1 ? 1
+      : index === finalIndex - 2 ? reveal(leaving, 0, 1) : 0;
     const pairFrame = index === pairChapter ? 1 - reveal(leaving, 0, 1)
       : index === pairChapter - 1 ? reveal(leaving, 0, 1) : 0;
     root.style.setProperty('--story-pair-frame', String(pairFrame));
@@ -460,8 +461,8 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
         pitch: clamp(lerp(lerp(Math.PI/2, spaces.hsl.camera.pitch, depth) - .48 * sideView + routePitch, cubeCamera.pitch, cubeFocus) + pitchOffset * depth, -1.5, Math.PI/2),
         roll: -.17 * sideView,
       },
-      zoomFactor: lerp(1.65, 1, depth) * lerp(1, .74, questionFocus) * (mobileLayout.matches ? lerp(1, rgbChapter ? (finalChapter && touchInput.matches && window.innerHeight > 600 ? 1.5 : 1.32) : 1.5 + .15 * pairFrame, depth * (1 - unlock)) : 1) *
-        (finalChapter && mobileLayout.matches && window.innerWidth <= 380 && window.innerHeight <= 600 ? lerp(.7, 1, unlock) : 1),
+      zoomFactor: lerp(1.65, 1, depth) * lerp(1, .74, questionFocus) * (mobileLayout.matches ? lerp(1, rgbChapter ? 1.32 : 1.5 + .15 * pairFrame, depth * (1 - unlock)) : 1) *
+        (mobileLayout.matches && window.innerWidth <= 380 && window.innerHeight <= 600 ? lerp(1, .7, compactFinal * (1 - unlock)) : 1),
       count: rgbChapter && rgbPath < 1 ? 2 : paletteCount,
       marker, markerOpacity: modelReveal, markerScale: named.scale, markerFocus: named.focus * (1 - ring),
       showingColorName: naming, labelReveal: named.labelReveal,
