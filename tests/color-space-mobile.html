@@ -48,8 +48,8 @@ try {
         gesture.currentTime = gesture.effect.getTiming().duration * fraction;
         return new DOMMatrix(hand.transform);
       };
-      const rest = sample(0), raised = sample(.40), push = sample(.53), hold = sample(.61), back = sample(.96);
-      assert(Math.abs(rest.b - raised.b) < .001 && raised.b < push.b && Math.abs(raised.f - push.f) < .001, 'Hand must rise before turning at the wrist');
+      const rest = sample(0), raised = sample(.32), flick = sample(.40), push = sample(.53), hold = sample(.61), back = sample(.96);
+      assert(Math.abs(rest.b - raised.b) < .001 && raised.b < flick.b && flick.b < push.b && raised.f > flick.f && flick.f > push.f, 'The wrist must turn as the upward motion eases to a stop');
       assert(push.toString() === hold.toString() && back.toString() === rest.toString(), 'Swipe must hold at the top and return');
       gesture.play();
     }
