@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Color Coordinates grid continuity</title>
+<pre id="results">Running…</pre>
+<iframe width="390" height="844" title="Color Coordinates"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe');
+const result = document.querySelector('#results');
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+try {
+  const loaded = new Promise(resolve => frame.onload = resolve);
+  frame.src = '../experiments/color-space/playground.html?view=story#rgb-blue';
+  await loaded;
+  const win = frame.contentWindow;
+  const doc = frame.contentDocument;
+  const plot = doc.querySelector('#plot');
+  // Measure the actual crosses on the cached reference layer, before axes and
+  // the curve obscure them. Allow for device-pixel snapping on either side.
+  const proto = win.CanvasRenderingContext2D.prototype;
+  const { moveTo, lineTo } = proto;
+  const columns = new Set();
+  let start;
+  proto.moveTo = function(x, y) {
+    start = [x, y];
+    return moveTo.call(this, x, y);
+  };
+  proto.lineTo = function(x, y) {
+    if (start && !this.canvas.isConnected && this.canvas.width === plot.width && y === start[1]) {
+      const dpi = this.getTransform().a;
+      if (Math.abs((x - start[0]) * dpi - 2 * Math.round(2.7 * dpi)) < .01)
+        columns.add((x + start[0]) / 2);
+    }
+    start = null;
+    return lineTo.call(this, x, y);
+  };
+  function check(stage) {
+    const offsets = [...columns].map(x => (x - plot.clientWidth / 2) / 23 - .5);
+    if (columns.size < 4 || offsets.some(n => Math.abs(n - Math.round(n)) * 23 > 1))
+      throw Error(stage + ' grid columns ' + [...columns].slice(0, 12).join(', '));
+    columns.clear();
+  }
+  function touch(type, distance) {
+    const event = new win.Event(type, { cancelable: true });
+    const targetTouches = distance ? [0, 1].map(i => ({
+      identifier: i, clientX: 150 + distance * i, clientY: 300,
+    })) : [];
+    Object.defineProperty(event, 'targetTouches', { value: targetTouches });
+    plot.dispatchEvent(event);
+  }
+  try {
+    doc.querySelector('#essay-scroll').scrollTop = 1e7;
+    await wait(1000);
+    check('Story');
+    doc.querySelector('#finish-story').click();
+    await wait(1400);
+    check('Playground transition');
+    const buttons = doc.querySelectorAll('#linked .mini');
+    if (buttons.length !== 3) throw Error('Expected all three playground spaces');
+    for (const button of buttons) {
+      button.click();
+      await wait(400);
+      columns.clear();
+      for (const [from, to] of [[50, 110], [150, 30]]) {
+        touch('touchstart', from);
+        touch('touchmove', to);
+        touch('touchend', 0);
+        await wait(180);
+        check(button.querySelector('strong').textContent + ' pinch ' + from + ' to ' + to);
+      }
+    }
+  } finally {
+    Object.assign(proto, { moveTo, lineTo });
+  }
+  result.textContent = 'PASS: grid spacing stays fixed through the handoff and pinch zoom in all spaces.';
+} catch (error) {
+  result.textContent = 'FAIL: ' + error.message;
+  throw error;
+}
+</script>

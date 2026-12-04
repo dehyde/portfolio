@@ -17,10 +17,10 @@ import {
   trackValueAt,
 } from './model.mjs?v=no-hue-badge';
 import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camera.mjs?v=curve-routes';
-import { drawPlot, guideAt } from './plot.mjs?v=chapters';
+import { drawPlot, guideAt } from './plot.mjs?v=steady-grid';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { mobileLayout, reachedChapter, reveal, startEssay } from './story.mjs?v=route-rhythm';
+import { mobileLayout, reachedChapter, reveal, startEssay } from './story.mjs?v=steady-grid';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
@@ -309,7 +309,6 @@ function paint(timestamp = performance.now()) {
   const viewCamera = { ...camera, zoom: camera.zoom * spaceZoom[state.key] * mobileMagnification * (presentation ? 1 : playgroundScale) };
   if (presentation) {
     Object.assign(viewCamera, presentation.camera);
-    scene.gridZoom = viewCamera.zoom;
     viewCamera.zoom *= presentation.zoomFactor * lerp(1, playgroundScale, presentation.unlock);
     scene.presentation = presentation;
     if (mobileLayout.matches) scene.storySilhouette = byId('story-silhouette');
@@ -1216,12 +1215,8 @@ function openStoryEntrance() {
     const heroSamples = length ? path.filter((_, index) => index % 24 === 0) : [path[0]];
     drawPaletteMark((length ? heroSamples : paletteSamples).map(sample => hex(sample.rgb)));
     const handleScale = reveal(length, 0, .22);
-    const surface = drawPlot(hero, hsl, heroCamera, {
-      ...scene, controls: stops, drawingSpace: hsl, path: [], samples: [],
-      gridZoom: defaultCamera.zoom * spaceZoom.hsl, showBoundary: false, showContour: false,
-      presentation: { ...quiet, axisMode: 'none', volume: 0, referenceOpacity: 1 - reveal(progress, .22, .8) },
-    });
-    drawPlot(foreground, hsl, heroCamera, {
+    let displayScale = 1;
+    const surface = drawPlot(foreground, hsl, heroCamera, {
       ...scene, controls: stops, drawingSpace: hsl, path: length ? path : [],
       samples: heroSamples,
       cloudMode: 'off', showSilhouette: false, showBoundary: false,
@@ -1234,12 +1229,17 @@ function openStoryEntrance() {
       const [targetX, targetY] = layout.transform.project([0, 0, 0]);
       const [sourceEdgeX, sourceEdgeY] = surface.transform.project([1, 0, 0]);
       const [targetEdgeX, targetEdgeY] = layout.transform.project([1, 0, 0]);
-      const scale = Math.hypot(targetEdgeX - targetX, targetEdgeY - targetY) / Math.hypot(sourceEdgeX - sourceX, sourceEdgeY - sourceY);
+      displayScale = Math.hypot(targetEdgeX - targetX, targetEdgeY - targetY) / Math.hypot(sourceEdgeX - sourceX, sourceEdgeY - sourceY);
       hero.style.transformOrigin = foreground.style.transformOrigin = sourceX + 'px ' + sourceY + 'px';
       hero.style.transform = translateAndScale(bounds.left + targetX - origin.left - sourceX,
-        bounds.top + targetY - origin.top - sourceY, scale);
+        bounds.top + targetY - origin.top - sourceY, displayScale);
       foreground.style.transform = hero.style.transform;
     }
+    drawPlot(hero, hsl, heroCamera, {
+      ...scene, displayScale, controls: stops, drawingSpace: hsl, path: [], samples: [],
+      showBoundary: false, showContour: false,
+      presentation: { ...quiet, axisMode: 'none', volume: 0, referenceOpacity: 1 - reveal(progress, .22, .8) },
+    });
   }
 
   function animateHero(now) {
@@ -1368,15 +1368,16 @@ function openStoryEntrance() {
     function advance(now) {
       const progress = motion.matches ? 1 : clamp((now - start) / duration);
       const revealControls = reveal(progress, .35, .95);
+      const travel = 1 - reveal(progress, 0, .9);
+      const displayScale = lerp(1, scale, travel);
       drawPlot(canvas, spaces.rgb, { ...camera, zoom: camera.zoom * spaceZoom.rgb * mobileSpaceScale('rgb') }, {
-        ...state, drawingSpace: spaces[state.drawIn], path: curveSamples, samples: paletteSamples,
+        ...state, displayScale, drawingSpace: spaces[state.drawIn], path: curveSamples, samples: paletteSamples,
         showBoundary: progress < 1, boundaryWidth: lerp(2.1, .85, progress),
         cloudMode: state.cloudMode,
         showSilhouette: state.showSilhouette,
         presentation: { ...quiet, referenceOpacity: revealControls, axisOpacity: revealControls, markerOpacity: revealControls, pair: revealControls, handles: revealControls, labelOpacity: revealControls },
       });
-      const travel = 1 - reveal(progress, 0, .9);
-      canvas.style.transform = translateAndScale(x * travel, y * travel, lerp(1, scale, travel));
+      canvas.style.transform = translateAndScale(x * travel, y * travel, displayScale);
       welcome.style.opacity = 1 - reveal(progress, 0, .5);
       root.style.setProperty('--entry-arrival', reveal(progress, .68, 1));
       if (progress < 1) {

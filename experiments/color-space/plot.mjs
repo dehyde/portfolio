@@ -375,24 +375,26 @@ function sliceMembership(cache, index, inside, timestamp, reducedMotion) {
   return mark.value;
 }
 
-function plusGrid(zoom, amount, emphasis = 0) {
-  const scale = (1 - amount) * (zoom / .85) + amount;
-  const lineWidth = .65 - .1 * amount;
+function plusGrid(amount, displayScale, emphasis = 0) {
+  // Screen spacing stays fixed as the model grows. Only thumbnails use a finer grid.
+  // The opening animation scales the whole canvas after drawing.
+  const lineWidth = (.65 - .1 * amount) / displayScale;
   const held = Math.max(0, emphasis);
   return {
-    scale, spacing: (28 - 21 * amount) * scale, arm: 2.7 - 1.2 * amount, lineWidth,
+    spacing: lerp(23, 7, amount) / displayScale, arm: (2.7 - 1.2 * amount) / displayScale, lineWidth,
     heldWidth: lineWidth * (1 + held), heldAlpha: lerp(.45, .24, amount) + .15 * held,
   };
 }
 
-function drawCloud(ctx, mode, space, triangles, transform, width, height, zoom, amount, narrow, gridEmphasis, section, timestamp, reducedMotion, cache) {
+function drawCloud(ctx, mode, space, triangles, transform, width, height, zoom, amount, displayScale, narrow, gridEmphasis, section, timestamp, reducedMotion, cache) {
   ctx.save();
   if (mode === 'grid') {
-    const { scale, spacing, arm, lineWidth, heldWidth, heldAlpha } = plusGrid(zoom, amount, gridEmphasis);
+    const { spacing, arm, lineWidth, heldWidth, heldAlpha } = plusGrid(amount, displayScale, gridEmphasis);
     const grid = {
       x: width / 2,
       y: narrow ? height / 2 - 24 * (1 - amount) : height / 2,
-      scale,
+      // Depth sampling follows the projected volume independently of spacing.
+      scale: lerp(zoom / .85, 1, amount),
     };
     const sliceDepth = section?.depth ?? null;
     const fill = section?.fill ?? 0;
@@ -459,9 +461,9 @@ function drawReferenceLayers(canvas, ctx, space, camera, scene, transform, dpi, 
     camera.pitch,
     camera.roll ?? 0,
     camera.zoom,
+    scene.displayScale ?? 1,
     scene.silhouetteZoom,
     scene.contourOpacity,
-    scene.gridZoom,
     cloudMode,
     scene.showBoundary,
     scene.boundaryWidth,
@@ -571,8 +573,9 @@ function drawReferenceLayers(canvas, ctx, space, camera, scene, transform, dpi, 
         transform,
         width,
         height,
-        scene.gridZoom ?? camera.zoom,
+        camera.zoom,
         amount,
+        scene.displayScale ?? 1,
         scene.transitionNarrow ?? width < 600,
         gridEmphasis,
         section,
