@@ -6,7 +6,7 @@ import { createThirdColorSampler } from '../experiments/color-space/story-third-
 
 test('third-color candidates are displayable and rendered at their actual positions', () => {
   const pairs = [
-    ['#5241C8', '#FCCA67'], ['#C1A29D', '#B28C88'],
+    ['#5241C8', '#FCCA67'], ['#C1A29D', '#B28C88'], ['#947A84', '#CEAC99'],
     ['#000000', '#FFFFFF'], ['#F00000', '#00FF00'],
   ];
   for (const yaw of [-1.2, -.62, .79]) {
@@ -26,7 +26,7 @@ test('third-color candidates are displayable and rendered at their actual positi
 });
 
 test('representative candidates are vivid and create sharp geometric detours', () => {
-  for (const pair of [['#2857C6', '#F4AB43'], ['#C1A29D', '#B28C88'], ['#5241C8', '#FCCA67']]) {
+  for (const pair of [['#2857C6', '#F4AB43'], ['#C1A29D', '#B28C88'], ['#947A84', '#CEAC99'], ['#5241C8', '#FCCA67']]) {
     const colors = pair.map(fromHex);
     const endpoints = colors.map(color => positionOf(spaces.hsl, color));
     const transform = cameraTransform({ yaw: .79, pitch: .68, zoom: .85 }, 200, 220, 110);

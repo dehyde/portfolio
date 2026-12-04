@@ -355,8 +355,14 @@ frame.addEventListener('load', async () => {
     checkPrints();
     const firstPair = pairColors();
     await visit('pair', .4);
-    assert(pairColors() === '#C1A29D,#B28C88', 'The foreground/background example did not follow scroll');
+    assert(pairColors() === '#947A84,#CEAC99', 'The foreground/background example did not follow scroll');
     checkPrints();
+    // Mobile can carry an intermediate frame into the third-color example.
+    for (const beat of [.38, .4, .50]) {
+      await visit('pair', beat);
+      const [a, b] = values().map(value => spaces.lab.coords(fromHex(value)));
+      assert(Math.hypot(...a.map((v, i) => v - b[i])) > 18, 'Muted endpoints nearly merge during the transition');
+    }
     await visit('pair', .8);
     assert(pairColors() === '#F0C6A8,#63364E', 'Later scroll position did not show a different pair');
     await visit('third');

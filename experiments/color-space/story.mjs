@@ -117,7 +117,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   const pair = [controls[0], controls[3]];
   const targets = [controls[1], controls[2]];
   const examples = [pair.slice(), ...[
-    ['#193E42', '#F8C589'], ['#C1A29D', '#B28C88'], ['#21193C', '#AFA2FF'],
+    ['#193E42', '#F8C589'], ['#947A84', '#CEAC99'], ['#21193C', '#AFA2FF'],
     ['#F0C6A8', '#63364E'], ['#2857C6', '#F4AB43'],
   ].map(colors => colors.map(fromHex))];
   let pairChosen = false;
