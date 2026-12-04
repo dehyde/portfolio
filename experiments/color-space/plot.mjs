@@ -525,6 +525,21 @@ function drawReferenceLayers(canvas, ctx, space, camera, scene, transform, dpi, 
           cutDepth,
           space === spaces.rgb || space === spaces.hsl,
         );
+        // A short story canvas can cut through the silhouette's wide blur.
+        // Fade only this background layer at its edges, leaving the model crisp.
+        if (scene.presentation && !miniature) {
+          const fade = Math.min(100, height * .22);
+          silhouette.save();
+          silhouette.globalCompositeOperation = 'destination-in';
+          const gradient = silhouette.createLinearGradient(0, 0, 0, height);
+          gradient.addColorStop(0, 'transparent');
+          gradient.addColorStop(fade / height, 'white');
+          gradient.addColorStop(1 - fade / height, 'white');
+          gradient.addColorStop(1, 'transparent');
+          silhouette.fillStyle = gradient;
+          silhouette.fillRect(0, 0, width, height);
+          silhouette.restore();
+        }
       }
       layer.drawImage(cache.silhouette, 0, 0, width, height);
     }
