@@ -55,8 +55,12 @@ try {
         gesture.currentTime = gesture.effect.getTiming().duration * fraction;
         return new DOMMatrix(hand.transform);
       };
-      const rest = sample(0), raised = sample(.32), flick = sample(.40), push = sample(.53), hold = sample(.61), back = sample(.96);
-      assert(Math.abs(rest.b - raised.b) < .001 && raised.b < flick.b && flick.b < push.b && raised.f > flick.f && flick.f > push.f, 'The wrist must turn as the upward motion eases to a stop');
+      const rest = sample(0), rising = sample(.22), higher = sample(.32), push = sample(.53), hold = sample(.61), falling = sample(.75), back = sample(.96);
+      assert(rest.b < rising.b && rising.b < higher.b && higher.b < push.b &&
+        rest.f > rising.f && rising.f > higher.f && higher.f > push.f,
+        'The hand should rotate while moving upward');
+      assert(push.b > falling.b && falling.b > rest.b && push.f < falling.f && falling.f < rest.f,
+        'The hand should rotate while moving downward');
       assert(push.toString() === hold.toString() && back.toString() === rest.toString(), 'Swipe must hold at the top and return');
       gesture.play();
     }

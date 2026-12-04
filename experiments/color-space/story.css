@@ -529,10 +529,6 @@ html[data-story-exit] .palette-controls { translate: 0 calc(-6px * (1 - var(--to
       transform: translate(4px, 3px) rotate(-34deg);
       animation-timing-function: cubic-bezier(.32, 0, .18, 1);
     }
-    32% {
-      transform: translate(2.4px, -5px) rotate(-34deg);
-      animation-timing-function: cubic-bezier(.2, .7, .2, 1);
-    }
     49%, 62% {
       transform: translate(2px, -7px) rotate(-16deg);
       animation-timing-function: cubic-bezier(.42, 0, .3, 1);
