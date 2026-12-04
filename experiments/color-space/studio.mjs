@@ -17,10 +17,10 @@ import {
   trackValueAt,
 } from './model.mjs?v=no-hue-badge';
 import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camera.mjs?v=curve-routes';
-import { drawPlot, guideAt } from './plot.mjs?v=scaled-story-blur';
+import { drawPlot, guideAt } from './plot.mjs?v=mobile-contour';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { mobileLayout, reveal, startEssay } from './story.mjs?v=scaled-story-blur';
+import { mobileLayout, reveal, startEssay } from './story.mjs?v=mobile-contour';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
@@ -224,6 +224,7 @@ function paint(timestamp = performance.now()) {
   if (heldEndpoint === null && endpointEmphasis === 0) endpointIndex = null;
   const scene = {
     ...state,
+    contourOpacity: mobileLayout.matches && !presentation ? .10 : undefined,
     requestRender: schedule,
     gridEmphasis,
     axisEmphasis,

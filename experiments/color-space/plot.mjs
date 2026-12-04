@@ -177,7 +177,7 @@ function meshFootprint(triangles, project) {
   return path;
 }
 
-export function drawSilhouette(ctx, mask, outline, triangles, project, width, height, dpi, zoom, visibility = 1, cutDepth = null, convex = false, drawShadow = true) {
+export function drawSilhouette(ctx, mask, outline, triangles, project, width, height, dpi, zoom, visibility = 1, cutDepth = null, convex = false, drawShadow = true, outlineOpacity = contourOpacity) {
   const expansion = (64 * zoom) / 0.85;
   const blur = (96 * zoom) / 0.85;
   const padding = expansion + blur * 2;
@@ -279,7 +279,7 @@ export function drawSilhouette(ctx, mask, outline, triangles, project, width, he
   outlineContext.restore();
 
   ctx.save();
-  ctx.globalAlpha = contourOpacity * visibility;
+  ctx.globalAlpha = outlineOpacity * visibility;
   ctx.drawImage(outline, -padding, -padding, outline.width / dpi, outline.height / dpi);
   ctx.restore();
   return path;
@@ -451,6 +451,7 @@ function drawReferenceLayers(canvas, ctx, space, camera, scene, transform, dpi, 
     camera.roll ?? 0,
     camera.zoom,
     scene.silhouetteZoom,
+    scene.contourOpacity,
     scene.gridZoom,
     cloudMode,
     scene.showBoundary,
@@ -529,6 +530,7 @@ function drawReferenceLayers(canvas, ctx, space, camera, scene, transform, dpi, 
           cutDepth,
           space === spaces.rgb || space === spaces.hsl,
           !scene.storySilhouette,
+          scene.contourOpacity ?? contourOpacity,
         );
 
       }
