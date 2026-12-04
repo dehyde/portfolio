@@ -29,6 +29,14 @@ try {
   assert(style(plot).touchAction.includes('pan-y'), 'Plot blocks vertical swipes');
   assert(style(doc.querySelector('#lightness .essay-frame')).position === 'sticky', 'Caption is outside the native scroll chain');
   doc = await open('');
+  const top = doc.querySelector('.top');
+  const brand = doc.querySelector('.brand').getBoundingClientRect();
+  const follow = doc.querySelector('#start-story').getBoundingClientRect();
+  const share = doc.querySelector('.palette-actions > details').getBoundingClientRect();
+  assert(follow.top >= brand.bottom && share.top >= brand.bottom, 'Mobile navigation overlaps the brand');
+  assert(follow.right < share.left, 'Mobile navigation actions overlap');
+  assert(getComputedStyle(top.querySelector('.copy-action')).display === 'none' &&
+    doc.querySelector('.palette-copy summary').getClientRects().length, 'Mobile palette copy control is unavailable');
   const buttons = [...doc.querySelectorAll('#linked .mini')];
   const endpoints = () => [doc.querySelector('#swatches').firstElementChild, doc.querySelector('#swatches').lastElementChild]
     .map(el => el.textContent).join('/');

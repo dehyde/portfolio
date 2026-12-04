@@ -1666,16 +1666,18 @@ html[data-guided] .creator-credit, html[data-opening] .creator-credit { display:
   html:not([data-guided]) .top {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 38px 34px;
+    grid-template-rows: 38px 42px;
     align-items: center;
     column-gap: 8px;
     padding: 5px 16px;
   }
   html:not([data-guided]) .brand { font-size: clamp(14px, 4.6vw, 18px); gap: 8px; letter-spacing: -.7px; white-space: nowrap; }
   html:not([data-guided]) .mark { width: 28px; height: 28px; }
-  html:not([data-guided]) #start-story { justify-self: end; }
-  html:not([data-guided]) .palette-actions { grid-column: 1 / -1; justify-self: end; }
-  html:not([data-guided]) .stage-foot { top: 90px; font-size: 10px; gap: 18px; }
-  html:not([data-guided]) .linked { top: 116px; }
-  html:not([data-guided]) #notifications { top: 176px; }
+  html:not([data-guided]) #start-story { grid-column: 1; grid-row: 2; justify-self: start; min-height: 40px; padding-left: 0; }
+  html:not([data-guided]) .palette-actions { grid-column: 2; grid-row: 2; justify-self: end; }
+  html:not([data-guided]) .palette-actions .copy-action { display: none; }
+  html:not([data-guided]) .palette-actions summary { min-height: 40px; display: flex; align-items: center; }
+  html:not([data-guided]) .stage-foot { top: 100px; font-size: 10px; gap: 18px; }
+  html:not([data-guided]) .linked { top: 126px; }
+  html:not([data-guided]) #notifications { top: 186px; }
 }
