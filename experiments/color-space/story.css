@@ -125,10 +125,16 @@ html[data-story-demo] #release-cursor {
   white-space: nowrap;
 }
 .keyboard-hold { display: inline-flex; align-items: center; gap: 5px; }
-.touch-hold { display: none; }
 @media (hover: none) and (pointer: coarse) {
   .keyboard-hold { display: none; }
-  .touch-hold { display: inline; }
+  #skip-essay { gap: calc(12px * var(--card)); }
+  #skip-essay .play-symbol {
+    width: calc(96px * var(--card));
+    height: calc(52px * var(--card));
+  }
+  html[data-guided] #story-scroll-reminder {
+    bottom: calc(clamp(24px, 5vh, 54px) + 14px + env(safe-area-inset-bottom));
+  }
 }
 .play-label { white-space: nowrap; }
 .story-shortcuts kbd {
@@ -144,7 +150,7 @@ html[data-story-demo] #release-cursor {
   color: #efeeeb;
   font: 11px/1.2 var(--mono);
 }
-#skip-essay kbd::before, .touch-hold::after {
+#skip-essay kbd::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -153,12 +159,10 @@ html[data-story-demo] #release-cursor {
   transform: scaleX(0);
   transform-origin: left;
 }
-#skip-essay[data-holding] kbd::before, #skip-essay[data-holding] .touch-hold::after {
+#skip-essay[data-holding] kbd::before {
   transform: scaleX(1);
   transition: transform var(--skip-hold-duration) linear;
 }
-.touch-hold { position: relative; isolation: isolate; }
-.touch-hold::after { inset: auto 0 -3px; height: 2px; }
 #essay .essay-frame a:hover { color: white; text-decoration: underline; }
 #skip-essay:hover { color: white; }
 /* The same ink and paper drive every mark, including the knockouts in the illustration. */

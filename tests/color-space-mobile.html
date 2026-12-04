@@ -262,6 +262,23 @@ try {
   await settle();
   assert(page.scrollHeight <= page.clientHeight, 'Short playground scrolls below the viewport');
   assert(buttons[2].getBoundingClientRect().bottom <= page.clientHeight, 'Last space is outside the viewport');
+  if (frame.contentWindow.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+    for (const [width, height] of [[320, 568], [390, 844]]) {
+      frame.width = width;
+      frame.height = height;
+      doc = await open('?view=story#values');
+      const button = doc.querySelector('#skip-essay');
+      const cue = doc.querySelector('#story-scroll-reminder .swipe-copy').getBoundingClientRect();
+      const label = button.querySelector('.play-label').getBoundingClientRect();
+      assert(Math.abs((cue.top + cue.bottom - label.top - label.bottom) / 2) < 2 && cue.right < label.left,
+        'Mobile story cues should share a baseline without overlapping');
+      assert(button.getAttribute('aria-label') === 'Open the playground', 'Mobile shortcut should describe a tap');
+      button.dispatchEvent(new frame.contentWindow.PointerEvent('pointerdown', {pointerId: 9, pointerType: 'touch', button: 0, bubbles: true}));
+      assert(!button.hasAttribute('data-holding'), 'Mobile shortcut should not start a hold');
+      button.dispatchEvent(new frame.contentWindow.MouseEvent('click', {detail: 1, bubbles: true}));
+      assert(doc.querySelector('#essay').hidden, 'A single mobile tap should open the playground');
+    }
+  }
   result.textContent = 'PASS: mobile scrolling, coupled segments, stable endpoints and desktop independence.';
 } catch (error) {
   result.textContent = 'FAIL: ' + error.message;

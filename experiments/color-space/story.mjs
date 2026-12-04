@@ -162,6 +162,9 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   let holdSource;
   let holdTimer;
   skip.style.setProperty('--skip-hold-duration', holdDuration + 'ms');
+  const setSkipLabel = () => skip.setAttribute('aria-label', touchInput.matches ? 'Open the playground' : 'Hold Space to skip to playground');
+  setSkipLabel();
+  touchInput.addEventListener('change', setSkipLabel, options);
   main.inert = true;
   workbench.inert = palette.inert = countControls.inert = true;
   panel.style.setProperty('--mark-paper', hex(controls[0]));
@@ -862,7 +865,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     if (document.hidden) interruptInput();
   }, options);
   skip.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || skip.hasAttribute('data-open')) return;
+    if (event.pointerType === 'touch' || event.button !== 0 || skip.hasAttribute('data-open')) return;
     skip.setPointerCapture(event.pointerId);
     startSkip(event.pointerId);
   }, options);
@@ -877,7 +880,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   skip.addEventListener('contextmenu', event => event.preventDefault(), options);
   // Keyboard and assistive-technology activation also works from the focused control.
   skip.addEventListener('click', event => {
-    if (event.detail === 0 && !skip.hasAttribute('data-open')) skipToPlayground();
+    if ((event.detail === 0 || touchInput.matches) && !skip.hasAttribute('data-open')) skipToPlayground();
   }, options);
   function finishStory() {
     if (exitFrame || panel.hidden) return;

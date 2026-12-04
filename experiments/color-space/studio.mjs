@@ -20,7 +20,7 @@ import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camer
 import { drawPlot, guideAt } from './plot.mjs?v=mobile-contour';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { mobileLayout, reveal, startEssay } from './story.mjs?v=faster-examples';
+import { mobileLayout, reveal, startEssay } from './story.mjs?v=mobile-tap';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
@@ -1224,7 +1224,7 @@ function openStoryEntrance() {
     root.style.setProperty('--shortcut', shortcut);
     root.style.setProperty('--entry-arrival', reveal(visible, .44, 1));
     skip.toggleAttribute('data-open', shortcut < .5);
-    skip.setAttribute('aria-label', shortcut < .5 ? 'Open the playground' : 'Hold Space or press and hold to open the playground');
+    skip.setAttribute('aria-label', shortcut < .5 || touchInput.matches ? 'Open the playground' : 'Hold Space to open the playground');
     if (shortcut < .5) story.cancelSkip();
     const titleDistance = (scroll.clientHeight + heading.offsetHeight) / 2 + 40;
     heading.style.transform = 'translateY(' + (-titleDistance * Math.min(1, visible / .74)) + 'px)';
@@ -1277,7 +1277,7 @@ function openStoryEntrance() {
     root.style.removeProperty('--entry-arrival');
     root.style.removeProperty('--shortcut');
     delete skip.dataset.open;
-    skip.setAttribute('aria-label', 'Hold Space to open the playground');
+    skip.setAttribute('aria-label', touchInput.matches ? 'Open the playground' : 'Hold Space to open the playground');
     welcome.hidden = true;
     entrance.hidden = true;
     for (const chapter of chapters) chapter.inert = false;
