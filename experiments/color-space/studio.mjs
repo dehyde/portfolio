@@ -20,7 +20,7 @@ import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camer
 import { drawPlot, guideAt } from './plot.mjs?v=visual-scroll';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { mobileLayout, reveal, startEssay } from './story.mjs?v=visual-scroll';
+import { mobileLayout, reveal, startEssay } from './story.mjs?v=mobile-depth';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
@@ -80,7 +80,15 @@ aboutMenu.addEventListener('keydown', event => {
 });
 const cloudMenu = byId('point-cloud');
 const touchInput = matchMedia('(hover: none) and (pointer: coarse)');
-const mobileRgbScale = () => window.innerWidth <= 380 && window.innerHeight <= 600 ? 1.18 : 1.45;
+function mobileSpaceScale(key) {
+  if (!mobileLayout.matches) return 1;
+  if (!touchInput.matches) return key === 'rgb' ? 1.16 : 1;
+  const compact = window.innerWidth <= 380 && window.innerHeight <= 600;
+  // The cylinder is narrow and Lab spreads farther sideways than the cube.
+  if (key === 'hsl') return compact ? 1.38 : 1.72;
+  if (key === 'lab') return compact ? 1.10 : 1.23;
+  return compact ? 1.18 : 1.45;
+}
 const defaultCamera = { ...homeCamera(), zoom: 0.85 };
 const camera = { ...defaultCamera };
 let mobileMagnification = 1;
@@ -278,12 +286,12 @@ function paint(timestamp = performance.now()) {
     path: curveSamples,
     samples: paletteSamples,
   };
-  const mobileCubeScale = mobileLayout.matches && state.key === 'rgb' ? (touchInput.matches ? mobileRgbScale() : 1.16) : 1;
-  const viewCamera = { ...camera, zoom: camera.zoom * spaceZoom[state.key] * mobileMagnification * (presentation ? 1 : mobileCubeScale) };
+  const playgroundScale = mobileSpaceScale(state.key);
+  const viewCamera = { ...camera, zoom: camera.zoom * spaceZoom[state.key] * mobileMagnification * (presentation ? 1 : playgroundScale) };
   if (presentation) {
     Object.assign(viewCamera, presentation.camera);
     scene.gridZoom = viewCamera.zoom;
-    viewCamera.zoom *= presentation.zoomFactor * lerp(1, mobileCubeScale, presentation.unlock);
+    viewCamera.zoom *= presentation.zoomFactor * lerp(1, playgroundScale, presentation.unlock);
     scene.presentation = presentation;
     if (mobileLayout.matches) scene.storySilhouette = byId('story-silhouette');
     scene.controls = [presentation.marker, ...state.controls.slice(1)];
@@ -1326,7 +1334,7 @@ function openStoryEntrance() {
     function advance(now) {
       const progress = motion.matches ? 1 : clamp((now - start) / duration);
       const revealControls = reveal(progress, .35, .95);
-      drawPlot(canvas, spaces.rgb, { ...camera, zoom: camera.zoom * spaceZoom.rgb * (mobileLayout.matches ? (touchInput.matches ? mobileRgbScale() : 1.16) : 1) }, {
+      drawPlot(canvas, spaces.rgb, { ...camera, zoom: camera.zoom * spaceZoom.rgb * mobileSpaceScale('rgb') }, {
         ...state, drawingSpace: spaces[state.drawIn], path: curveSamples, samples: paletteSamples,
         showBoundary: progress < 1, boundaryWidth: lerp(2.1, .85, progress),
         cloudMode: state.cloudMode,

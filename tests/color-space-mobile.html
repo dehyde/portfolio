@@ -299,6 +299,25 @@ try {
     assert(canvas.toDataURL() !== defaultFrame, view + ' did not zoom');
     await pinch(150, 30);
     assert(canvas.toDataURL() === defaultFrame, view + ' did not stop at its opening framing');
+    if (touchStory && view !== 'RGB') {
+      // Measure the lightness labels above and below the central axis.
+      const width = Math.round(canvas.width * .14);
+      const sample = doc.createElement('canvas');
+      sample.width = width;
+      sample.height = canvas.height;
+      const ctx = sample.getContext('2d');
+      ctx.drawImage(canvas, -Math.floor((canvas.width - width) / 2), 0);
+      const strip = ctx.getImageData(0, 0, width, canvas.height).data;
+      let first = canvas.height, last = 0;
+      for (let i = 0; i < strip.length; i += 4) {
+        if (Math.min(strip[i], strip[i + 1], strip[i + 2]) <= 160 || strip[i + 3] <= 60) continue;
+        const y = Math.floor(i / (4 * width));
+        first = Math.min(first, y);
+        last = y;
+      }
+      assert(last - first > canvas.width * (view === 'Lab' ? .64 : .56),
+        view + ' opening lightness axis is too small');
+    }
     for (const el of doc.querySelectorAll('.mini canvas, .mini-dimensions, .draw-choice')) {
       assert(!el.getClientRects().length, 'Desktop control visible in mobile layout');
     }

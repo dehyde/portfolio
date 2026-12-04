@@ -62,6 +62,24 @@ try {
     const axis = doc.querySelector('#plot').toDataURL();
     await wait(900);
     assert(doc.querySelector('#plot').toDataURL() === axis, 'An axis moved without scrolling');
+    // Jump across the entire transition in one frame, as a fast fling can.
+    // The plot should still be turning after the scroll position has settled.
+    const scroller = doc.querySelector('#essay-scroll');
+    const lightness = doc.querySelector('#lightness');
+    const disk = lightness.offsetTop - scroller.clientHeight;
+    const image = () => doc.querySelector('#plot').toDataURL();
+    scroller.scrollTop = disk;
+    await wait(250);
+    const flat = image();
+    for (const destination of [lightness.offsetTop, disk]) {
+      scroller.scrollTop = destination;
+      await wait(160);
+      const early = image();
+      await wait(260);
+      assert(image() !== early, 'A fast swipe skipped the disk-to-cylinder turn');
+      await wait(850);
+      assert((image() === flat) === (destination === disk), 'The turn did not settle at the requested depth');
+    }
     results.textContent = 'PASS: mobile examples play, pair colors stay continuous, and axes follow scroll.';
   }
 } catch (error) {

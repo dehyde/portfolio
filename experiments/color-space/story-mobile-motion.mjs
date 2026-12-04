@@ -49,3 +49,26 @@ export function createMobileStoryMotion(schedule, signal) {
     return beat;
   };
 }
+
+// The disk opens between phases 0 and 1. Negative values scrub saturation,
+// and values above 1 scrub lightness. Limit only the turn and its catch-up,
+// leaving native scrolling, captions and ordinary axis scrubbing untouched.
+export function createDepthTransition() {
+  let phase = null, lastTime = 0, catchingUp = false;
+  return (target, now) => {
+    const elapsed = Math.min(50, Math.max(0, now - lastTime));
+    lastTime = now;
+    const sameAxis = (target <= 0 && phase <= 0) || (target >= 1 && phase >= 1);
+    if (target === null || phase === null || (!catchingUp && sameAxis)) {
+      phase = target;
+    } else {
+      const direction = Math.sign(target - phase);
+      const turning = direction > 0 ? phase < 1 : phase > 0;
+      if (turning) phase = Math.max(0, Math.min(1, phase));
+      const step = elapsed / (turning ? 740 : 320);
+      phase = Math.abs(target - phase) <= step ? target : phase + direction * step;
+    }
+    catchingUp = phase !== target;
+    return phase;
+  };
+}

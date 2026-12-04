@@ -6,7 +6,7 @@ import { createStoryCursor } from './story-cursor.mjs?v=continuous-cursor';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 
 import { bindStoryFinish } from './story-finish.mjs?v=mobile-pull';
-import { createMobileStoryMotion } from './story-mobile-motion.mjs?v=visual-scroll';
+import { createDepthTransition, createMobileStoryMotion } from './story-mobile-motion.mjs?v=mobile-depth';
 
 export const mobileLayout = matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-height: 540px)');
 const touchInput = matchMedia('(hover: none) and (pointer: coarse)');
@@ -153,6 +153,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
 
   let pending = 0;
   let previousProgress = -1;
+  const followDepth = createDepthTransition();
   const mobileMotion = createMobileStoryMotion(() => {
     previousProgress = -1;
     schedule();
@@ -243,7 +244,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     const demonstrationEnd = readingDistance + demonstrationDistance;
     const scrollBeat = clamp((local - readingDistance) / Math.max(1, demonstrationDistance));
     const touchStory = mobileLayout.matches && touchInput.matches && !motion.matches;
-    const beat = motion.matches ? 1 : scrollBeat;
+    let beat = motion.matches ? 1 : scrollBeat;
     const leaving = clamp((local - demonstrationEnd) / Math.max(1, chapter.offsetHeight - demonstrationEnd));
     if (top === previousProgress) return;
     previousProgress = top;
@@ -275,7 +276,21 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       selected = hoverHandle = hoverAxis = null;
     }
     const manual = dragging || manualChapter === index;
-    const move = demonstratedMoves[chapter.id];
+    // Keep the camera, color and rail on the same visual frame during a fling.
+    let target = null;
+    if (touchStory && !manual && !exitFrame) {
+      if (chapter.id === 'saturation') target = scrollBeat - 1 + leaving;
+      if (chapter.id === 'lightness') target = 1 + scrollBeat;
+    }
+    const phase = followDepth(target, performance.now());
+    if (phase !== target) redraw();
+    let visualChapter = chapter.id;
+    if (phase !== null) {
+      visualChapter = phase < 1 ? 'saturation' : 'lightness';
+      beat = phase < 1 ? clamp(phase + 1) : clamp(phase - 1);
+    }
+    const visualIndex = chapterIndices.get(visualChapter);
+    const move = demonstratedMoves[visualChapter];
     let demo = null;
     if (move) {
       const start = touchStory ? move.touchStart : move.start;
@@ -288,9 +303,9 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       const pendingMove = !touchStory && moveProgress !== wanted;
       const inRange = touchStory ? beat >= start && beat < end : beat >= (move.approach ?? .07) && beat < .9;
       if (!motion.matches && !manual && (pendingMove || inRange)) {
-        const arrived = cursor.hasArrived(chapter.id);
+        const arrived = cursor.hasArrived(visualChapter);
         demo = {
-          id: chapter.id, index: move.index, axis: move.axis,
+          id: visualChapter, index: move.index, axis: move.axis,
           hovering: beat >= start - .06 || pendingMove,
           pressed: (beat >= start && beat < end) || pendingMove,
         };
@@ -317,11 +332,11 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
 
     function dragAmount(id) {
       const step = chapterIndices.get(id);
-      return index === step ? reveal(moveProgress, 0, 1) : Number(index > step);
+      return visualIndex === step ? reveal(moveProgress, 0, 1) : Number(visualIndex > step);
     }
     function demonstrate(id, start, end, touchStart = start, touchEnd = end) {
       const step = chapterIndices.get(id);
-      if (index !== step) return Number(index > step);
+      if (visualIndex !== step) return Number(visualIndex > step);
       return touchStory ? reveal(beat, touchStart, touchEnd) : reveal(beat, start, end);
     }
     function prepare(id) {
@@ -341,7 +356,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     const named = namedColorAt(naming ? automaticBeat : numbering ? scrollBeat : 1, !naming, motion.matches);
     const labelRoll = numbering ? (motion.matches ? 1 : reveal(scrollBeat, 0, .085)) : 1;
     const ring = demonstrate('hue', .02, .12, 0, .12);
-    const depth = prepare('lightness');
+    const depth = phase === null ? prepare('lightness') : reveal(phase, 0, 1);
     const showPair = prepare('pair');
     const pairChapter = chapterIndices.get('pair');
     const pairBeat = index < pairChapter ? 0 : index === pairChapter ? automaticBeat : 1;
@@ -410,9 +425,9 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     const volumeInteractive = depth > 0.65;
     if (singleColor && showPair < 1 && onDisk) {
       const chosen = [...singleColor];
-      if (!manual && chapter.id === 'saturation') chosen[1] *= 1 - inward;
+      if (!manual && visualChapter === 'saturation') chosen[1] *= 1 - inward;
       if (!volumeInteractive) chosen[2] = 50;
-      else if (!manual && chapter.id === 'lightness') chosen[2] = clamp(chosen[2] + rise * 28, 0, 100);
+      else if (!manual && visualChapter === 'lightness') chosen[2] = clamp(chosen[2] + rise * 28, 0, 100);
       const rgb = spaces.hsl.color(chosen);
       const blend = selected === 0 ? 0 : showPair;
       rgb.forEach((value, i) => { marker[i] = lerp(value, pair[0][i], blend); });
