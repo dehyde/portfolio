@@ -18,7 +18,7 @@ frame.addEventListener('load', async()=>{
     await wait(300);
     canvas.setPointerCapture=()=>{};canvas.hasPointerCapture=()=>false;
     const w=canvas.clientWidth,h=canvas.clientHeight,rect=canvas.getBoundingClientRect();
-    const view=cameraTransform({...homeCamera(),zoom:.6375},w/2,h/2-(w<600?24:0),Math.min(w/3.65,h/3.35));
+    const view=cameraTransform({...homeCamera(),zoom:.697},w/2,h/2-(w<600?24:0),Math.min(w/3.65,h/3.35));
     const send=(type,x,y)=>canvas.dispatchEvent(new win.PointerEvent(type,{pointerId:1,pointerType:'mouse',button:0,clientX:rect.left+x,clientY:rect.top+y}));
     for (const value of ['#5241C8','#FCCA67']) {
       const color=fromHex(value), [x,y]=view.project(positionOf(spaces.rgb,color));

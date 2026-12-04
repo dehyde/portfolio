@@ -110,7 +110,14 @@ frame.addEventListener('load', async () => {
     assert(phone.left >= 0 && phone.right <= win.innerWidth && phone.height >= 96 &&
       cue.getBoundingClientRect().top >= 0 && cue.getBoundingClientRect().bottom <= phone.top,
       'Both opening choices should fit and remain reachable on phones');
+    frame.width = '320';
+    frame.height = '568';
+    await ready();
+    await ready();
+    assert(doc.querySelector('#welcome-title').getBoundingClientRect().bottom <= cue.getBoundingClientRect().top,
+      'Compact opening title overlaps the swipe cue');
     frame.width = '1000';
+    frame.height = '800';
     await ready();
     doc.querySelector('#welcome-story').click();
     for (let i = 0; win.getComputedStyle(welcome).visibility !== 'hidden' && i < 60; i++) await ready();

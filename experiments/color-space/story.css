@@ -552,3 +552,7 @@ html[data-story-exit] .palette-controls { translate: 0 calc(-6px * (1 - var(--to
   #finish-story[data-holding="pointer"] + .finish-hint { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) { .finish-hint { transition: none; } }
+
+@media (max-width: 380px) and (max-height: 700px) {
+  #welcome-title { font-size: clamp(29px, 9vw, 34px); transform: translateY(-12px); }
+}

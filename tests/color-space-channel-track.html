@@ -36,7 +36,7 @@ frame.addEventListener('load', async () => {
     await paint();
     const restInk = gridInk();
     const h = plot.clientHeight, w = plot.clientWidth, rect = plot.getBoundingClientRect();
-    const transform = cameraTransform({ ...homeCamera(), zoom: .6375 }, w / 2, h / 2, Math.min(w / 3.65, h / 3.35));
+    const transform = cameraTransform({ ...homeCamera(), zoom: .697 }, w / 2, h / 2, Math.min(w / 3.65, h / 3.35));
     const { project } = transform;
     const rgb = fromHex('#5241C8'), start = project(positionOf(spaces.rgb, rgb));
     plot.setPointerCapture = () => {};

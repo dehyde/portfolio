@@ -116,7 +116,7 @@
       canvas.hasPointerCapture = () => false;
       const width = canvas.clientWidth, height = canvas.clientHeight, rect = canvas.getBoundingClientRect();
       const scale = Math.min(width / 3.65, height / 3.35);
-      const projection = cameraTransform({ yaw: -0.62, pitch: 0.34, zoom: 0.6375 }, width / 2, height / 2 - (width < 600 ? 24 : 0), scale);
+      const projection = cameraTransform({ yaw: -0.62, pitch: 0.34, zoom: 0.697 }, width / 2, height / 2 - (width < 600 ? 24 : 0), scale);
       const origin = projection.atDepth(0, 0, 0);
       const across = projection.atDepth(1, 0, 0);
       const down = projection.atDepth(0, 1, 0);

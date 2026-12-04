@@ -29,7 +29,7 @@
       };
       const readCoords = () => doc.querySelector('#selection-description').textContent.split(', ').map(entry => Number(entry.split(' ')[1]));
       for (const key of ['rgb', 'hsl', 'lab']) {
-        transform = cameraTransform({ yaw: -0.62, pitch: 0.34, zoom: 0.85 * (key === 'lab' ? 1.15 : 0.75) }, width / 2, height / 2 - (width < 600 ? 24 : 0), scale);
+        transform = cameraTransform({ yaw: -0.62, pitch: 0.34, zoom: 0.85 * (key === 'lab' ? 1.15 : key === 'rgb' ? 0.82 : 0.75) }, width / 2, height / 2 - (width < 600 ? 24 : 0), scale);
         if (key !== 'rgb') {
           doc.querySelector(`[aria-label="Edit in ${spaces[key].label}"]`).click();
           await new Promise((resolve) => win.setTimeout(resolve, 900));
