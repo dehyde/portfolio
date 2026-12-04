@@ -67,16 +67,23 @@ try {
       'The third-color example changed the palette endpoints');
 
     doc = await open('routes');
-    const plot = doc.querySelector('#plot');
     // The endpoints stay projected at the same screen positions while the diamonds move.
     const positions = () => [...doc.querySelectorAll('#essay-plot span')].map(el => el.style.transform);
     const initial = positions();
-    const first = plot.toDataURL();
-    await wait(2500);
-    assert(plot.toDataURL() !== first, 'The paths did not play automatically');
-
-    assert(positions().filter(position => initial.includes(position)).length >= 2,
-      'Changing paths moved the projected endpoints');
+    const palettes = [colors().join()];
+    for (let i = 0; i < 3; i++) {
+      await wait(1150);
+      palettes.push(colors().join());
+      assert(positions().filter(position => initial.includes(position)).length >= 2,
+        'Changing paths moved the projected endpoints');
+    }
+    assert(new Set(palettes).size === 4, 'Each mobile beat should show a different palette');
+    doc.querySelector('#essay-scroll').scrollTop = doc.querySelector('#rgb').offsetTop;
+    await wait(700);
+    const carried = colors().join();
+    assert(carried === palettes.at(-1), 'Leaving the comparison changed the last visible curve');
+    await wait(1200);
+    assert(colors().join() === carried, 'The loop kept running behind the RGB explanation');
 
     doc = await open('saturation');
     await wait(1200);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMobileStoryMotion } from '../experiments/color-space/story-mobile-motion.mjs';
+import { createMobileStoryMotion, routeFrame } from '../experiments/color-space/story-mobile-motion.mjs';
 
 function clock() {
   const sample = createMobileStoryMotion(['begin', 'saturation', 'lightness', 'pair', 'studio']);
@@ -47,4 +47,16 @@ test('returning to the splash resets the first demonstration to blue', () => {
   assert.ok(tick(0, 50).beat > 0);
   assert.equal(tick(-1).moving, false);
   assert.equal(tick(0).beat, 0);
+});
+
+test('paths hold, ease and advance on a steady beat without reversing at the loop', () => {
+  for (let i = 0; i < 25; i++) {
+    const start = i * 1150;
+    assert.deepEqual(routeFrame(start), { route: i, wait: 620 });
+    assert.equal(routeFrame(start + 620).route, i);
+    assert.ok(routeFrame(start + 673).route < i + .1);
+    assert.equal(routeFrame(start + 885).route, i + .5);
+    assert.ok(routeFrame(start + 1097).route > i + .9);
+    assert.equal(routeFrame(start + 1150).route, i + 1);
+  }
 });

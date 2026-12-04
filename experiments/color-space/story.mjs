@@ -6,7 +6,7 @@ import { createStoryCursor } from './story-cursor.mjs?v=continuous-cursor';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 
 import { bindStoryFinish } from './story-finish.mjs?v=mobile-pull';
-import { createMobileStoryMotion } from './story-mobile-motion.mjs?v=chapters';
+import { createMobileStoryMotion, routeFrame } from './story-mobile-motion.mjs?v=route-rhythm';
 
 export const mobileLayout = matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-height: 540px)');
 const touchInput = matchMedia('(hover: none) and (pointer: coarse)');
@@ -86,16 +86,41 @@ function bendControls(pair, targets, firstBend, lastBend) {
   return [pair[0], ...handles, pair[1]];
 }
 
-// Interpolate the handles in the same cylinder in which the story draws its curve.
-function routeHandle(endpoint, original, index, route) {
-  if (!route) return original;
+// The first three poses are also the desktop comparison. Each pair gives
+// independent HSL targets for the two diamonds. A null handle lies on the
+// straight line between the current endpoints. The opening pose is inherited.
+const routePoses = [
+  null,
+  [[261, 98, 88], [347, 98, 91]], // Wide, high arch.
+  [[160, 99, 9], [319, 100, 83]], // Opposite heights and depths.
+  [null, null],
+  [[28, 99, 94], [252, 99, 86]], // Cross the handles.
+  [[194, 98, 12], [88, 99, 8]],
+  [[303, 99, 89], null],
+  [[75, 96, 10], [279, 99, 80]],
+  [[224, 100, 84], [45, 100, 9]],
+  [null, [137, 100, 7]],
+  [[355, 99, 70], [245, 99, 9]],
+  [[106, 100, 57], [198, 98, 93]],
+];
+
+function routeHandle(pair, original, index, route, weight) {
+  if (!route || !weight) return original;
   const space = spaces.hsl;
-  const [hue] = space.coords(endpoint);
-  const high = space.position([hue + (index ? -55 : 55), 84, 84]);
-  const twist = space.position([hue + (index ? 95 : -65), 92, index ? 65 : 15]);
-  const from = route <= 1 ? positionOf(space, original) : high;
-  const to = route <= 1 ? high : twist;
-  return space.color(space.unproject(from.map((v, axis) => lerp(v, to[axis], route <= 1 ? route : route - 1))));
+  function point(step) {
+    const pose = routePoses[step % routePoses.length];
+    if (!pose) return positionOf(space, original);
+    if (pose[index]) return space.position(pose[index]);
+    const [start, end] = pair.map(rgb => positionOf(space, rgb));
+    return start.map((v, axis) => lerp(v, end[axis], (index + 1) / 3));
+  }
+  // Travel through the cylinder in Cartesian coordinates, including across
+  // its center, without spinning around the hue seam.
+  const step = Math.floor(route);
+  const from = point(step), to = point(step + 1);
+  const start = positionOf(space, original);
+  const position = from.map((v, axis) => lerp(start[axis], lerp(v, to[axis], route - step), weight));
+  return space.color(space.unproject(position));
 }
 
 export function startEssay(controls, present, finish, chapterHash, selectPoint) {
@@ -161,6 +186,30 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   let pending = 0;
   let previousProgress = -1;
   const mobileMotion = createMobileStoryMotion(chapters.map(chapter => chapter.id));
+  const routesChapter = chapterIndices.get('routes');
+  let routeElapsed = 0, routeTime, routeTimer, heldRoute;
+
+  function pauseRoutes() {
+    clearTimeout(routeTimer);
+    routeTime = undefined;
+  }
+  events.signal.addEventListener('abort', pauseRoutes, { once: true });
+
+  function updateRoutes(playing) {
+    if (!playing) {
+      if (routeTime !== undefined) pauseRoutes();
+      return;
+    }
+    const now = performance.now();
+    if (routeTime !== undefined) routeElapsed += now - routeTime;
+    routeTime = now;
+    const frame = routeFrame(routeElapsed);
+    heldRoute = frame.route;
+    clearTimeout(routeTimer);
+    if (frame.wait) routeTimer = setTimeout(redraw, frame.wait);
+    else redraw();
+  }
+
   const snaps = () => mobileLayout.matches && touchInput.matches;
   let previousChapter = 0;
   let moveProgress = 0;
@@ -249,6 +298,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     const demonstrationDistance = section.offsetHeight - frameHeight;
     const demonstrationEnd = readingDistance + demonstrationDistance;
     const touchStory = snaps();
+    let playComparison = false;
     let beat = motion.matches ? 1 : clamp((local - readingDistance) / Math.max(1, demonstrationDistance));
     let leaving = clamp((local - demonstrationEnd) / Math.max(1, section.offsetHeight - demonstrationEnd));
     if (touchStory) {
@@ -259,6 +309,8 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
         manualChapter === index || (section.id === 'pair' && pairChosen);
       const sample = mobileMotion(target, performance.now(), paused, motion.matches);
       ({ index, beat, leaving } = sample);
+      playComparison = target === routesChapter && index === routesChapter && !sample.moving &&
+        !paused && !motion.matches;
       if (sample.moving && !document.hidden && !exitFrame) redraw();
     }
     const chapter = chapters[index];
@@ -392,18 +444,26 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     const handles = chapter.id === 'path' && moveProgress > 0 ? 1 : demonstrate('path', .16, .29, 0, .14);
     const onDisk = index >= chapterIndices.get('saturation');
     const grid = demonstrate('saturation', .04, .22, 0, .19);
-    const routesChapter = chapterIndices.get('routes');
     const routeBeat = index < routesChapter ? 0 : index === routesChapter ? beat : 1;
     const step = (start, end) => motion.matches ? Number(routeBeat >= end) : reveal(routeBeat, start, end);
-    const route = step(.26, .40) + step(.59, .73);
+    const automaticRoutes = touchStory && !motion.matches;
+    updateRoutes(playComparison);
+    // Carry the exact visible shape into RGB, even halfway through a bend.
+    // On a direct link past the comparison use the last desktop example.
+    const route = automaticRoutes
+      ? heldRoute ?? (index > routesChapter ? 2 : 0)
+      : step(.26, .40) + step(.59, .73);
+    const routeWeight = automaticRoutes ? prepare('routes') : 1;
     const controlsVisible = handles > 0;
-    if (previousBends[0] !== firstBend || previousBends[1] !== lastBend || previousBends[2] !== controlsVisible || previousBends[3] !== route) {
-      const routeTargets = targets.map((target, i) => customHandles.has(i) ? target : routeHandle(pair[i], target, i, route));
+    const bends = [firstBend, lastBend, controlsVisible, route, routeWeight];
+    if (bends.some((value, i) => value !== previousBends[i])) {
+      const routeTargets = targets.map((target, i) =>
+        customHandles.has(i) ? target : routeHandle(pair, target, i, route, routeWeight));
       activeControls = bendControls(pair, routeTargets,
         customHandles.has(0) && handles > 0 ? 1 : firstBend,
         customHandles.has(1) && handles > 0 ? 1 : lastBend);
       activeFreeHandles = controlsVisible ? [...freeHandles] : [null, null, null, null];
-      previousBends = [firstBend, lastBend, controlsVisible, route];
+      previousBends = bends;
     }
     const hueTurn = dragAmount('hue');
     const inward = dragAmount('saturation');
@@ -867,7 +927,10 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   }
   window.addEventListener('blur', clearReminder, options);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return clearReminder();
+    if (document.hidden) {
+      pauseRoutes();
+      return clearReminder();
+    }
     armReminder();
     if (snaps()) redraw();
   }, options);

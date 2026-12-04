@@ -3,10 +3,10 @@
 const duration = {
   begin: 4100, values: 4600, hue: 3900, saturation: 2900, lightness: 3800,
   pair: 8100, third: 5300, hypothesis: 2700, linear: 1800, path: 2300,
-  handles: 2300, routes: 7400, 'rgb-red': 1500, 'rgb-green': 1700,
+  handles: 2300, 'rgb-red': 1500, 'rgb-green': 1700,
   'rgb-blue': 2000, 'rgb-pair': 1800,
 };
-const repeats = new Set(['pair', 'third', 'routes']);
+const repeats = new Set(['pair', 'third']);
 const unit = n => Math.max(0, Math.min(1, n));
 
 export function createMobileStoryMotion(ids) {
@@ -49,5 +49,18 @@ export function createMobileStoryMotion(ids) {
     if (reduced || !duration[id]) beat = 1;
     else beat = loop ? 1 - Math.abs(1 - progress % 2) : unit(progress);
     return { index, beat, leaving: 0, moving: moving || (!paused && !reduced && !!duration[id] && (loop || beat < 1)) };
+  };
+}
+
+// Unlike the pair examples, the path sequence wraps forward and keeps its
+// last frame when the reader leaves. Sleep through the still part of each beat.
+export function routeFrame(elapsedMs) {
+  const period = 1150;
+  const hold = 620;
+  const time = elapsedMs % period;
+  const t = unit((time - hold) / (period - hold));
+  return {
+    route: Math.floor(elapsedMs / period) + t * t * (3 - 2 * t),
+    wait: Math.max(0, hold - time),
   };
 }
