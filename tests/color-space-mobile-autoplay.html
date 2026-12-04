@@ -28,22 +28,40 @@ try {
     assert(colors().join() !== before, 'Color-pair examples did not play automatically');
     const pair = doc.querySelector('#pair'), scroll = doc.querySelector('#essay-scroll');
     const boundary = pair.offsetTop + pair.offsetHeight;
-    // Exercise the short-swipe assist independently of native momentum.
-    function swipe(target) {
-      for (const [type, y] of [['touchstart', 420], ['touchend', 340]]) {
-        const event = new Event(type, { bubbles: true });
-        const finger = { clientX: 50, clientY: y };
-        event.touches = type === 'touchstart' ? [finger] : [];
-        event.changedTouches = [finger];
-        target.dispatchEvent(event);
-      }
+    function touch(target, type, y) {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      const finger = { clientX: 50, clientY: y };
+      event.touches = type === 'touchstart' || type === 'touchmove' ? [finger] : [];
+      event.changedTouches = [finger];
+      target.dispatchEvent(event);
     }
-    swipe(doc.querySelector('#essay-plot span'));
+    function swipe(target, distance, end = 'touchend') {
+      touch(target, 'touchstart', 420);
+      touch(target, 'touchmove', 420 - distance);
+      touch(target, end, 420 - distance);
+    }
+    swipe(doc.querySelector('#essay-plot span'), 80);
     await wait(100);
     assert(scroll.scrollTop === pair.offsetTop, 'Dragging a point advanced the story');
-    swipe(pair);
-    await wait(950);
-    assert(Math.abs(scroll.scrollTop - boundary) < 2, 'A short swipe should advance one chapter');
+    touch(pair, 'touchstart', 420);
+    touch(pair, 'touchmove', 395);
+    assert(Math.abs(scroll.scrollTop - pair.offsetTop - 25) < 2, 'Caption did not follow the finger');
+    touch(pair, 'touchend', 395);
+    await wait(450);
+    assert(scroll.scrollTop === pair.offsetTop, 'Small accidental drag changed chapters');
+    swipe(pair, 180, 'touchcancel');
+    await wait(450);
+    assert(scroll.scrollTop === pair.offsetTop, 'Cancelled swipe changed chapters');
+    swipe(pair, 80);
+    await wait(90);
+    swipe(pair, -80);
+    await wait(500);
+    assert(scroll.scrollTop === pair.offsetTop, 'Reversing during settling skipped a chapter');
+    swipe(pair, 3 * scroll.clientHeight);
+    assert(scroll.scrollTop <= boundary, 'A long drag crossed the next chapter');
+    await wait(500);
+    assert(Math.abs(scroll.scrollTop - boundary) < 2, 'Swipe should advance exactly one chapter');
+    assert(frame.contentWindow.getComputedStyle(scroll).scrollSnapType === 'y mandatory', 'Snap was not restored');
     assert(colors().join().toUpperCase() === '#947A84,#CEAC99', 'The third example needs the close pair');
     scroll.scrollTop = doc.querySelector('#linear').offsetTop;
     await wait(600);
@@ -52,6 +70,20 @@ try {
     scroll.scrollTop = boundary;
     await wait(600);
     assert(colors().join().toUpperCase() === '#947A84,#CEAC99', 'Returning should restore the close pair');
+
+    // A long caption must remain readable even on a short screen.
+    pair.style.minHeight = (scroll.clientHeight + 240) + 'px';
+    scroll.scrollTop = pair.offsetTop;
+    await wait(100);
+    swipe(pair, 100);
+    await wait(450);
+    assert(Math.abs(scroll.scrollTop - pair.offsetTop - 100) < 2, 'Lost reading position in a tall chapter');
+    swipe(pair, 400);
+    await wait(450);
+    assert(Math.abs(scroll.scrollTop - pair.offsetTop - 240) < 2, 'Skipped the end of a tall chapter');
+    swipe(pair, 80);
+    await wait(500);
+    assert(Math.abs(scroll.scrollTop - pair.nextElementSibling.offsetTop) < 2, 'Could not leave a tall chapter');
 
     doc = await open('third');
     await wait(450);

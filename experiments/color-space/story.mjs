@@ -6,7 +6,7 @@ import { createStoryCursor } from './story-cursor.mjs?v=continuous-cursor';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 
 import { bindStoryFinish } from './story-finish.mjs?v=mobile-pull';
-import { createMobileStoryMotion, routeFrame } from './story-mobile-motion.mjs?v=route-rhythm';
+import { bindChapterSwipes, createMobileStoryMotion, routeFrame } from './story-mobile-motion.mjs?v=single-swipe';
 
 export const mobileLayout = matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-height: 540px)');
 const touchInput = matchMedia('(hover: none) and (pointer: coarse)');
@@ -941,35 +941,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   events.signal.addEventListener('abort', clearReminder, { once: true });
   armReminder();
   scroll.addEventListener('scroll', schedule, { ...options, passive: true });
-  // Native snap can return even a deliberate short swipe to the same page.
-  // Keep native panning and momentum for reading oversized captions.
-  let swipe;
-  const passive = { ...options, passive: true };
-  scroll.addEventListener('touchstart', event => {
-    swipe = null;
-    if (!snaps() || event.touches.length !== 1 || event.target.closest('#essay-plot span, .about-card')) return;
-    const pages = [...scroll.querySelectorAll(':scope > :is(#essay-entrance:not([hidden]), section)')];
-    const start = pages.findLastIndex(page => page.offsetTop <= scroll.scrollTop + scroll.clientHeight / 2);
-    const page = pages[start];
-    if (!page || page.offsetHeight > scroll.clientHeight + 1) return;
-    const { clientX, clientY } = event.touches[0];
-    swipe = { pages, start, clientX, clientY };
-  }, passive);
-  scroll.addEventListener('touchcancel', () => { swipe = null; }, passive);
-  scroll.addEventListener('touchend', event => {
-    if (!swipe || event.touches.length) return;
-    const { pages, start, clientX, clientY } = swipe;
-    swipe = null;
-    const end = event.changedTouches[0];
-    const dy = clientY - end.clientY;
-    if (Math.abs(dy) < Math.max(44, Math.abs(clientX - end.clientX))) return;
-    const next = pages[start + Math.sign(dy)];
-    if (!next) return;
-    requestAnimationFrame(() => {
-      if (!events.signal.aborted && !swipe && snaps())
-        scroll.scrollTo({ top: next.offsetTop, behavior: motion.matches ? 'instant' : 'smooth' });
-    });
-  }, passive);
+  bindChapterSwipes(scroll, () => snaps() && !dragging && !panel.inert, motion, events.signal);
   const textResize = new ResizeObserver(sizeTextFrames);
   for (const chapter of chapters) textResize.observe(chapter.firstElementChild);
   events.signal.addEventListener('abort', () => textResize.disconnect(), { once: true });

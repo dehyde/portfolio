@@ -64,3 +64,90 @@ export function routeFrame(elapsedMs) {
     wait: Math.max(0, hold - time),
   };
 }
+
+// A finger owns at most one chapter boundary. Temporarily suspend CSS snapping
+// so fractional positions survive both the drag and the release animation.
+export function bindChapterSwipes(scroll, enabled, motion, signal) {
+  let drag, destination, frame;
+  const passive = { signal, passive: true };
+
+  function reset() {
+    cancelAnimationFrame(frame);
+    drag = destination = null;
+    scroll.style.removeProperty('scroll-snap-type');
+  }
+
+  function settle(top) {
+    destination = top;
+    const start = scroll.scrollTop;
+    const distance = top - start;
+    const duration = motion.matches ? 0 : Math.min(340, 150 + Math.abs(distance) * .26);
+    const began = performance.now();
+    function advance(now) {
+      const t = duration ? unit((now - began) / duration) : 1;
+      scroll.scrollTop = start + distance * (1 - (1 - t) ** 3);
+      if (t < 1 && Math.abs(distance) > 1) frame = requestAnimationFrame(advance);
+      else {
+        scroll.scrollTop = top;
+        reset();
+      }
+    }
+    advance(began);
+  }
+
+  function cancel() {
+    if (drag) settle(drag.home);
+    drag = null;
+  }
+
+  scroll.addEventListener('touchstart', event => {
+    if (event.touches.length !== 1) return cancel();
+    if (!enabled() || event.target.closest('#essay-plot span, .about-card')) return;
+    const pages = [...scroll.querySelectorAll(':scope > :is(#essay-entrance:not([hidden]), section)')];
+    const height = scroll.clientHeight;
+    const origin = scroll.scrollTop;
+    // Interrupt at the visible position, counting the previous swipe only once.
+    const home = destination ?? origin;
+    const index = pages.findLastIndex(page => page.offsetTop <= home + height / 2);
+    const page = pages[index];
+    if (!page) return;
+    cancelAnimationFrame(frame);
+    destination = null;
+    const top = page.offsetTop;
+    const bottom = top + Math.max(0, page.offsetHeight - height);
+    const previous = pages[index - 1];
+    const back = previous ? Math.max(previous.offsetTop, top - height) : top;
+    const next = pages[index + 1]?.offsetTop ?? bottom;
+    const { clientX, clientY } = event.touches[0];
+    drag = { origin, home, top, bottom, back, next, clientX, clientY };
+    scroll.style.scrollSnapType = 'none';
+  }, passive);
+
+  scroll.addEventListener('touchmove', event => {
+    if (!drag || event.touches.length !== 1) return;
+    const { origin, home, top, bottom, back, next, clientY } = drag;
+    // Read an oversized caption to its edge before leaving on the next swipe.
+    const min = home <= top + 1 ? back : top;
+    const max = home >= bottom - 1 ? next : bottom;
+    const offset = origin + clientY - event.touches[0].clientY;
+    scroll.scrollTop = Math.max(Math.min(origin, min), Math.min(Math.max(origin, max), offset));
+  }, passive);
+
+  scroll.addEventListener('touchend', event => {
+    if (!drag || event.touches.length) return;
+    const { home, top, bottom, back, next, clientX, clientY } = drag;
+    drag = null;
+    const end = event.changedTouches[0];
+    const dy = clientY - end.clientY;
+    if (Math.abs(dy) < Math.max(44, Math.abs(clientX - end.clientX))) return settle(home);
+    if (event.cancelable) event.preventDefault();
+    if (dy > 0 && home >= bottom - 1) return settle(next);
+    if (dy < 0 && home <= top + 1) return settle(back);
+    settle(Math.max(top, Math.min(bottom, home + dy)));
+  }, { signal, passive: false });
+
+  scroll.addEventListener('touchcancel', cancel, passive);
+  window.addEventListener('blur', cancel, passive);
+  window.addEventListener('orientationchange', reset, passive);
+  signal.addEventListener('abort', reset, { once: true });
+}

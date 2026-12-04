@@ -24,9 +24,11 @@ html[data-guided] .palette :is(.section-head, .weight-control) { display: none; 
 #essay-scroll :is(#begin, #values, #routes)::after { height: clamp(2000px, 400dvh, 4800px); }
 #essay-scroll :is(#third, #rgb-red, #rgb-green, #rgb-blue, #rgb-pair)::after { height: clamp(560px, 125dvh, 1600px); }
 #essay-scroll :is(#hue, #saturation, #lightness, #pair)::after { height: clamp(2000px, 320dvh, 3800px); }
-/* Keep captions in native flow so compositor scrolling follows the finger. */
+/* Touch navigation handles vertical travel. Keep browser pinch zoom and
+   native snap for keyboard navigation and programmatic chapter links. */
 #essay-scroll[data-touch-story] {
   --entrance-height: 100dvh;
+  touch-action: pan-x pinch-zoom;
   scroll-snap-type: y mandatory;
   overflow-anchor: none;
 }
