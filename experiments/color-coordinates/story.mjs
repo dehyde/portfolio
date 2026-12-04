@@ -836,6 +836,15 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? scroll.clientHeight : 1;
     if (!dragging) scroll.scrollTop += event.deltaY * unit;
   }
+  // Fixed captions sit outside the browser's native scroll chain. Keep wheel
+  // forwarding on the frames so the rest of the story still scrolls natively.
+  function scrollFromCaption(event) {
+    if (scroll.hasAttribute('data-caption-layout')) scrollFromOverlay(event);
+  }
+  for (const chapter of chapters) {
+    chapter.firstElementChild.addEventListener('wheel', scrollFromCaption, { ...options, passive: false });
+  }
+
   // Only an active plot drag needs to intercept wheel input.
   function holdScroll(event) {
     if (dragging && !event.ctrlKey) event.preventDefault();

@@ -187,6 +187,17 @@ frame.addEventListener('load', async () => {
     Object.assign(ctx, { fillText: printed, arc: arcAtName });
     if (!reduced) {
       const nextChapter = doc.querySelector('#begin a');
+      const start = scroll.scrollTop;
+      for (const [selector, deltaY] of [['h2', 120], ['p', -60], ['a', -60]]) {
+        const before = scroll.scrollTop;
+        const wheel = new win.WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY });
+        doc.querySelector('#begin ' + selector).dispatchEvent(wheel);
+        assert(wheel.defaultPrevented && scroll.scrollTop === before + deltaY,
+          'Fixed caption should forward wheel movement once over ' + selector);
+      }
+      const zoom = new win.WheelEvent('wheel', { bubbles: true, cancelable: true, ctrlKey: true, deltaY: 80 });
+      nextChapter.dispatchEvent(zoom);
+      assert(!zoom.defaultPrevented && scroll.scrollTop === start, 'Leave browser zoom gestures alone');
       nextChapter.click();
       assert(scroll.scrollTop < chapterPosition('values'), 'Story link jumped straight to its destination');
       for (let i = 0; scroll.scrollTop !== chapterPosition('values') && i < 60; i++) await ready();
