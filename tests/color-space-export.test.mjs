@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { paletteLink, paletteText, readSharedPalette } from '../experiments/color-space/palette-export.mjs';
+import { paletteLink, paletteText, readSharedPalette } from '../experiments/color-coordinates/palette-export.mjs';
 
 const palette = {
   key: 'hsl', drawIn: 'lab', colorCount: 9, shift: 117,
   controls: [[.12, .3, .8], [1, .1, .5], [.412345678912345, .8, .2], [1, .9, .7]],
   freeHandles: [null, { space: 'lab', position: [1.1, -.25, 2] }, null, null],
 };
-const base = 'https://example.com/experiments/color-space/playground.html?view=story#studio';
+const base = 'https://example.com/experiments/color-coordinates/playground.html?view=story#studio';
 test('an editable link restores both spaces, precision, free handles and sampling', () => {
   const link = new URL(paletteLink(base, palette));
   assert.equal(link.pathname, new URL(base).pathname);

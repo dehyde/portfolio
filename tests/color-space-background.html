@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <title>Background grain test</title>
 <pre id="results">Running…</pre>
-<iframe title="Color Space" src="../experiments/color-space/playground.html?test=background-dither" width="800" height="600"></iframe>
+<iframe title="Color Space" src="../experiments/color-coordinates/playground.html?test=background-dither" width="800" height="600"></iframe>
 <script type="module">
   const results = document.querySelector('#results');
   const frame = document.querySelector('iframe');
@@ -24,7 +24,7 @@
       const opacity = Number(grain.opacity);
 
       const image = new Image();
-      image.src = '../experiments/color-space/grain.svg?v=contrast-more';
+      image.src = '../experiments/color-coordinates/grain.svg?v=contrast-more';
       await image.decode();
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 192;

@@ -9,7 +9,7 @@ const result = document.querySelector('#results');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 try {
   const loaded = new Promise(resolve => frame.onload = resolve);
-  frame.src = '../experiments/color-space/playground.html?view=story#rgb-blue';
+  frame.src = '../experiments/color-coordinates/playground.html?view=story#rgb-blue';
   await loaded;
   const win = frame.contentWindow;
   const doc = frame.contentDocument;

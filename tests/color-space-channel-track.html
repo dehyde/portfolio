@@ -2,10 +2,10 @@
 <meta charset="utf-8">
 <title>Channel handle interaction test</title>
 <pre id="results">Running…</pre>
-<iframe title="Color Space" src="../experiments/color-space/playground.html" width="1080" height="800"></iframe>
+<iframe title="Color Space" src="../experiments/color-coordinates/playground.html" width="1080" height="800"></iframe>
 <script type="module">
-import { spaces, fromHex, positionOf, channelGuides } from '../experiments/color-space/model.mjs';
-import { homeCamera, cameraTransform } from '../experiments/color-space/camera.mjs';
+import { spaces, fromHex, positionOf, channelGuides } from '../experiments/color-coordinates/model.mjs';
+import { homeCamera, cameraTransform } from '../experiments/color-coordinates/camera.mjs';
 const frame = document.querySelector('iframe');
 frame.addEventListener('load', async () => {
   const doc = frame.contentDocument, win = frame.contentWindow;

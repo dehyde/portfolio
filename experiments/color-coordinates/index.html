@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
+  <meta name="description" content="What makes colors work together? Follow a curve through color space, then bend it to make a palette of your own.">
+  <link rel="canonical" href="https://dehyde.github.io/portfolio/experiments/color-coordinates/">
+  <meta property="og:url" content="https://dehyde.github.io/portfolio/experiments/color-coordinates/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Color Coordinates — A Color Space Experiment">
+  <meta property="og:description" content="What makes colors work together? Follow a curve through color space, then bend it to make a palette of your own.">
+  <meta property="og:image" content="https://dehyde.github.io/portfolio/experiments/color-coordinates/social-preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Color Space Experiment in large type beside a close-up of a pink-to-blue curve on a dark grid.">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>An experiment in visualizing color harmony in 3D space</title>
+  <script>
+    const chapter = ['#begin', '#hue', '#saturation', '#lightness', '#pair', '#third', '#linear', '#path', '#handles', '#values', '#hypothesis', '#routes', '#rgb', '#rgb-red', '#rgb-green', '#rgb-blue', '#rgb-pair', '#studio'].includes(location.hash);
+    const destination = new URL('playground.html', location.href);
+    destination.search = location.search;
+    destination.hash = location.hash;
+    if (location.hash.startsWith('#palette=')) destination.searchParams.delete('view');
+    else if (chapter || !destination.searchParams.has('view')) destination.searchParams.set('view', chapter ? 'story' : 'home');
+    location.replace(destination.href);
+  </script>
+</head>
+<body><a href="playground.html?view=home">Explore Color Coordinates</a></body>
+</html>

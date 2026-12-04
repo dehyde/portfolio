@@ -17,9 +17,9 @@ import {
   channelGuides,
   channelTrack,
   trackValueAt,
-} from '../experiments/color-space/model.mjs';
-import { cameraTransform, constrainSliceDrag, homeCamera, orbit } from '../experiments/color-space/camera.mjs';
-import { projectedCloud, screenCloud, sliceContours } from '../experiments/color-space/cloud.mjs';
+} from '../experiments/color-coordinates/model.mjs';
+import { cameraTransform, constrainSliceDrag, homeCamera, orbit } from '../experiments/color-coordinates/camera.mjs';
+import { projectedCloud, screenCloud, sliceContours } from '../experiments/color-coordinates/cloud.mjs';
 
 function close(actual, expected, tolerance = 1e-5) {
   assert.equal(actual.length, expected.length);
@@ -368,7 +368,7 @@ test('the HSL hue ring closes and its saturation spoke follows the selected colo
 });
 
 test('the HSL saturation reference is radial and horizontal at any camera angle', async () => {
-  const { hslSaturationReference } = await import('../experiments/color-space/plot.mjs?v=bidirectional-saturation');
+  const { hslSaturationReference } = await import('../experiments/color-coordinates/plot.mjs?v=bidirectional-saturation');
   for (const yaw of [-2.7, -0.62, 0, 0.8, 2.4]) {
     for (const pitch of [-1, 0, 0.8]) {
       const axis = hslSaturationReference(yaw);
@@ -543,7 +543,7 @@ test('the HSL handles for Afterglow P4 have distinct hit targets at the default 
 });
 
 test('axis crossings follow the curve depth at the overlap', async () => {
-  const { drawForegroundAxes } = await import('../experiments/color-space/plot.mjs?v=depth-axes');
+  const { drawForegroundAxes } = await import('../experiments/color-coordinates/plot.mjs?v=depth-axes');
   let strokes = 0;
   const ctx = {
     createLinearGradient: () => ({ addColorStop() {} }),
@@ -575,7 +575,7 @@ test('palette midpoint reaches near both ends while preserving endpoint colors',
 });
 
 test('the HSL hue axis is thinner only in thumbnail rendering', async () => {
-  const { drawAxes } = await import('../experiments/color-space/plot.mjs?v=thin-hue-thumbnail');
+  const { drawAxes } = await import('../experiments/color-coordinates/plot.mjs?v=thin-hue-thumbnail');
   const widths = [];
   const ctx = {
     createLinearGradient: () => ({ addColorStop() {} }),

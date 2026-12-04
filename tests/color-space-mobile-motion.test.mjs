@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spaces } from '../experiments/color-space/model.mjs?v=no-hue-badge';
-import { blendMobileView, createMobileStoryMotion, routeFrame } from '../experiments/color-space/story-mobile-motion.mjs';
+import { spaces } from '../experiments/color-coordinates/model.mjs?v=no-hue-badge';
+import { blendMobileView, createMobileStoryMotion, routeFrame } from '../experiments/color-coordinates/story-mobile-motion.mjs';
 
 function clock() {
   const sample = createMobileStoryMotion(['begin', 'saturation', 'lightness', 'pair', 'studio']);

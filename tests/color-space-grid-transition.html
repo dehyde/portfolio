@@ -2,10 +2,10 @@
 <meta charset="utf-8">
 <title>Grid transition test</title>
 <pre id="results">Running…</pre>
-<iframe title="Color Space" src="../experiments/color-space/playground.html?test=grid-transition" width="800" height="600"></iframe>
+<iframe title="Color Space" src="../experiments/color-coordinates/playground.html?test=grid-transition" width="800" height="600"></iframe>
 <script type="module">
-import { spaces, fromHex, positionOf } from '../experiments/color-space/model.mjs';
-import { cameraTransform } from '../experiments/color-space/camera.mjs';
+import { spaces, fromHex, positionOf } from '../experiments/color-coordinates/model.mjs';
+import { cameraTransform } from '../experiments/color-coordinates/camera.mjs';
 const frame = document.querySelector('iframe');
 frame.addEventListener('load', async () => {
   const results = document.querySelector('#results');

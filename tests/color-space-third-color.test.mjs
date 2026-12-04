@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cameraTransform } from '../experiments/color-space/camera.mjs';
-import { fromHex, hex, isEditablePosition, positionOf, spaces } from '../experiments/color-space/model.mjs';
-import { createThirdColorSampler } from '../experiments/color-space/story-third-color.mjs';
+import { cameraTransform } from '../experiments/color-coordinates/camera.mjs';
+import { fromHex, hex, isEditablePosition, positionOf, spaces } from '../experiments/color-coordinates/model.mjs';
+import { createThirdColorSampler } from '../experiments/color-coordinates/story-third-color.mjs';
 
 test('third-color candidates are displayable and rendered at their actual positions', () => {
   const pairs = [

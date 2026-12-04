@@ -8,7 +8,7 @@ const frame = document.querySelector('iframe');
 const result = document.querySelector('#results');
 const key = 'color-coordinates:playground:v1';
 const original = sessionStorage.getItem(key);
-const base = '../experiments/color-space/playground.html';
+const base = '../experiments/color-coordinates/playground.html';
 const check = (ok, message) => { if (!ok) throw Error(message); };
 const load = async url => {
   const ready = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));

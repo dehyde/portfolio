@@ -2,10 +2,10 @@
 <meta charset="utf-8">
 <title>Guided states in the live Color Coordinates studio</title>
 <pre id="results">Running…</pre>
-<iframe title="Guided studio" src="../experiments/color-space/playground.html?view=story" width="1080" height="760"></iframe>
+<iframe title="Guided studio" src="../experiments/color-coordinates/playground.html?view=story" width="1080" height="760"></iframe>
 <script type="module">
-import { fromHex, positionOf, spaces, hex } from '../experiments/color-space/model.mjs?v=no-hue-badge';
-import { cameraTransform } from '../experiments/color-space/camera.mjs?v=no-hue-badge';
+import { fromHex, positionOf, spaces, hex } from '../experiments/color-coordinates/model.mjs?v=no-hue-badge';
+import { cameraTransform } from '../experiments/color-coordinates/camera.mjs?v=no-hue-badge';
 const frame = document.querySelector('iframe');
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 frame.addEventListener('load', async () => {

@@ -3,10 +3,10 @@
 <meta charset="utf-8">
 <title>Canvas deselection test</title>
 <pre id="results">Running…</pre>
-<iframe title="Color Space" src="../experiments/color-space/playground.html?test=endpoint-editor" width="800" height="600"></iframe>
+<iframe title="Color Space" src="../experiments/color-coordinates/playground.html?test=endpoint-editor" width="800" height="600"></iframe>
 <script type="module">
-  import { cameraTransform } from '../experiments/color-space/camera.mjs';
-  import { spaces, fromHex, positionOf } from '../experiments/color-space/model.mjs';
+  import { cameraTransform } from '../experiments/color-coordinates/camera.mjs';
+  import { spaces, fromHex, positionOf } from '../experiments/color-coordinates/model.mjs';
   const frame = document.querySelector('iframe');
   const results = document.querySelector('#results');
   frame.addEventListener('load', async () => {

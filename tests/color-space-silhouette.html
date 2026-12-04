@@ -4,9 +4,9 @@
 <title>Silhouette contour test</title>
 <pre id="results">Running…</pre>
 <script type="module">
-  import { spaces } from '../experiments/color-space/model.mjs';
-  import { cameraTransform } from '../experiments/color-space/camera.mjs';
-  import { drawSilhouette } from '../experiments/color-space/plot.mjs?v=cut-grid';
+  import { spaces } from '../experiments/color-coordinates/model.mjs';
+  import { cameraTransform } from '../experiments/color-coordinates/camera.mjs';
+  import { drawSilhouette } from '../experiments/color-coordinates/plot.mjs?v=cut-grid';
 
   const results = document.querySelector('#results');
   const canvas = () => document.createElement('canvas');

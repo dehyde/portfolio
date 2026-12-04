@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { curvePoint } from "../experiments/color-space/model.mjs";
-import { heroCurvePoints, prefixControls } from '../experiments/color-space/hero-curve.mjs';
+import { curvePoint } from "../experiments/color-coordinates/model.mjs";
+import { heroCurvePoints, prefixControls } from '../experiments/color-coordinates/hero-curve.mjs';
 
 // Measure the handles in a frame attached to the endpoints. A rigid rotation,
 // translation or uniform zoom leaves both coordinates unchanged.

@@ -4,14 +4,14 @@
 <pre id="results">Running…</pre>
 <iframe width="390" height="844" title="Color Coordinates"></iframe>
 <script type="module">
-import { cameraTransform } from '../experiments/color-space/camera.mjs';
-import { spaces, fromHex, positionOf } from '../experiments/color-space/model.mjs';
+import { cameraTransform } from '../experiments/color-coordinates/camera.mjs';
+import { spaces, fromHex, positionOf } from '../experiments/color-coordinates/model.mjs';
 const frame = document.querySelector('iframe');
 const result = document.querySelector('#results');
 const assert = (value, message) => { if (!value) throw Error(message); };
 async function open(query) {
   const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
-  frame.src = '../experiments/color-space/playground.html' + query;
+  frame.src = '../experiments/color-coordinates/playground.html' + query;
   await loaded;
   await settle();
   return frame.contentDocument;
