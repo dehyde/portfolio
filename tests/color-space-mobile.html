@@ -31,6 +31,8 @@ try {
   homeAbout.querySelector('summary').click();
   const homeCard = doc.querySelector('#skip-essay').getBoundingClientRect();
   assert(Math.abs(homeCard.left + homeCard.width / 2 - frame.contentWindow.innerWidth / 2) < 1, 'Mobile playground card is not centered');
+  const cueRect = doc.querySelector('#welcome-story').getBoundingClientRect();
+  assert(cueRect.bottom <= homeCard.top, 'Swipe cue must appear above the playground card');
   if (frame.contentWindow.matchMedia('(hover: none) and (pointer: coarse)').matches) {
     const cue = doc.querySelector('#welcome-story');
     assert(frame.contentWindow.getComputedStyle(cue.querySelector('.swipe-copy')).display !== 'none', 'Touch swipe instruction is hidden');
@@ -46,8 +48,8 @@ try {
         gesture.currentTime = gesture.effect.getTiming().duration * fraction;
         return new DOMMatrix(hand.transform);
       };
-      const rest = sample(0), push = sample(.48), hold = sample(.58), back = sample(.96);
-      assert(rest.b < push.b && push.b < 0 && push.f < rest.f, 'Wrist should rise and turn toward upright');
+      const rest = sample(0), raised = sample(.40), push = sample(.53), hold = sample(.61), back = sample(.96);
+      assert(Math.abs(rest.b - raised.b) < .001 && raised.b < push.b && Math.abs(raised.f - push.f) < .001, 'Hand must rise before turning at the wrist');
       assert(push.toString() === hold.toString() && back.toString() === rest.toString(), 'Swipe must hold at the top and return');
       gesture.play();
     }

@@ -108,7 +108,7 @@ frame.addEventListener('load', async () => {
     const phone = skip.getBoundingClientRect();
     assert(Math.abs(phone.left + phone.width / 2 - win.innerWidth / 2) < 1, 'Mobile opening card is not centered');
     assert(phone.left >= 0 && phone.right <= win.innerWidth && phone.height >= 96 &&
-      cue.getBoundingClientRect().top >= phone.bottom && cue.getBoundingClientRect().bottom <= win.innerHeight,
+      cue.getBoundingClientRect().top >= 0 && cue.getBoundingClientRect().bottom <= phone.top,
       'Both opening choices should fit and remain reachable on phones');
     frame.width = '1000';
     await ready();

@@ -1211,10 +1211,11 @@ function openStoryEntrance() {
       const cue = storyChoice.getBoundingClientRect();
       const stacked = corner.left < cue.right + 12;
       const label = skip.querySelector('.play-label').getBoundingClientRect();
-      // On a narrow screen the cue gets its own row beneath the card.
-      skip.parentElement.style.setProperty('--cue-room', (stacked ? cue.height + 16 : 0) + 'px');
+      const mobile = mobileLayout.matches;
+      skip.parentElement.style.setProperty('--cue-room', (!mobile && stacked ? cue.height + 16 : 0) + 'px');
       const bottom = innerHeight - (label.top + label.height / 2) - cue.height / 2 - 8;
-      welcome.style.setProperty('--cue-bottom', stacked ? 'calc(6px + env(safe-area-inset-bottom))' : bottom + 'px');
+      const mobileBottom = innerHeight - corner.top + 12;
+      welcome.style.setProperty('--cue-bottom', mobile ? mobileBottom + 'px' : stacked ? 'calc(6px + env(safe-area-inset-bottom))' : bottom + 'px');
     }
     scheduleEntrance();
   }
