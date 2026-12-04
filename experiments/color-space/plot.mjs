@@ -32,6 +32,12 @@ function disc(ctx, x, y, radius, fill) {
   ctx.fill();
 }
 
+function colorPoint(ctx, x, y, radius, rgb) {
+  disc(ctx, x, y, radius, '#252525');
+  disc(ctx, x, y, Math.max(0, radius - 1.3), '#ffffff');
+  disc(ctx, x, y, Math.max(0, radius - 3.2), hex(rgb));
+}
+
 const contourOpacity = 0.06;
 const contourColor = '#ffffff';
 const layerGeometry = new WeakMap();
@@ -1081,9 +1087,7 @@ export function drawPlot(canvas, space, camera, scene, miniature = false, transi
         const scale = i === 0 ? view?.markerScale ?? 1 : 1;
         if (scale === 0) continue;
         const radius = (endpointRadius + growth) * scale;
-        disc(ctx, x, y, radius, '#252525');
-        disc(ctx, x, y, Math.max(0, radius - 1.3), '#ffffff');
-        disc(ctx, x, y, Math.max(0, radius - 3.2), hex(scene.controls[i]));
+        colorPoint(ctx, x, y, radius, scene.controls[i]);
         const travel = view?.labelReveal ?? 1;
         if (i === 0 && view?.readout && travel > 0) {
           ctx.save();
@@ -1155,23 +1159,7 @@ export function drawPlot(canvas, space, camera, scene, miniature = false, transi
         ctx.setLineDash([]);
         disc(ctx, x, y, 2.5, hex(thirdCandidate.rgb));
       }
-      const corners = [[-12, -5], [-5, -7], [-3, -14], [2, -9], [10, -12],
-        [8, -5], [15, -1], [9, 3], [12, 10], [3, 7], [-3, 14], [-6, 7], [-13, 8], [-9, 1]];
-      ctx.beginPath();
-      corners.forEach(([dx, dy], i) => {
-        const px = x + dx * opacity, py = cy + dy * opacity;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      });
-      ctx.closePath();
-      ctx.lineJoin = 'miter';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#1c1c1c';
-      ctx.stroke();
-      ctx.fillStyle = hex(thirdCandidate.rgb);
-      ctx.fill();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(255,255,255,.7)';
-      ctx.stroke();
+      colorPoint(ctx, x, cy, endpointRadius * opacity, thirdCandidate.rgb);
       ctx.restore();
     }
     ctx.restore();

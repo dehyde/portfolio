@@ -21,6 +21,12 @@ test('scrolling gently accelerates mobile examples while axes stay scroll-driven
     const scrolling = progress('pair', .1, true, 150);
     assert.ok(scrolling - resting > resting - initial, 'scrolling adds a small speed boost');
     assert.ok(scrolling - resting < .03, 'the added progress remains bounded');
+    time += 50;
+    const settling = progress('pair', .1, true, 150);
+    assert.ok(settling - scrolling > (resting - initial) * .55, 'the boost eases away after the swipe');
+    time += 100;
+    const normal = progress('pair', .1, true, 150);
+    assert.ok(normal - settling < 2 * (settling - scrolling), 'idle playback returns to normal');
     assert.equal(progress('hue', .37, true, 150), .37, 'axis movement stays scroll-driven');
     assert.equal(progress('pair', .42, false, 150), .42, 'disabled motion follows scroll');
   } finally {

@@ -1,12 +1,12 @@
 // Scroll supplies temporary presentation values to the studio's existing renderer.
 import { channelGuides, channelTrack, clamp, editableColor, fromHex, hex, isEditablePosition, lerp, positionOf, spaces, trackValueAt } from './model.mjs?v=no-hue-badge';
-import { guideAt } from './plot.mjs?v=third-example';
+import { guideAt } from './plot.mjs?v=visual-scroll';
 import { homeCamera, moveProjectedPoint, setEndpointSlice } from './camera.mjs?v=curve-routes';
 import { createStoryCursor } from './story-cursor.mjs?v=continuous-cursor';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 
 import { bindStoryFinish } from './story-finish.mjs?v=mobile-pull';
-import { createMobileStoryMotion } from './story-mobile-motion.mjs?v=mobile-pace';
+import { createMobileStoryMotion } from './story-mobile-motion.mjs?v=visual-scroll';
 
 export const mobileLayout = matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-height: 540px)');
 const touchInput = matchMedia('(hover: none) and (pointer: coarse)');
@@ -44,12 +44,14 @@ function namedColorAt(progress, reversed, reduced) {
 
 // Demonstrations live inside the pinned part of their chapter.
 const colorMove = { index: 0, approach: .14, start: .23, end: .88, catchUpMs: 950 };
+// Touch needs no cursor approach or return. Allow the ring, surface or
+// handles to appear, then use the remaining swipe to move the point.
 const demonstratedMoves = {
-  hue: { ...colorMove, axis: 0 },
-  saturation: { ...colorMove, axis: 1 },
-  lightness: { ...colorMove, axis: 2 },
-  path: { index: 1, start: .29, end: .74 },
-  handles: { index: 2, start: .24, end: .74 },
+  hue: { ...colorMove, axis: 0, touchStart: .12, touchEnd: .98 },
+  saturation: { ...colorMove, axis: 1, touchStart: .19, touchEnd: .98 },
+  lightness: { ...colorMove, axis: 2, touchStart: .02, touchEnd: .98 },
+  path: { index: 1, start: .29, end: .74, touchStart: .14, touchEnd: .98 },
+  handles: { index: 2, start: .24, end: .74, touchStart: .02, touchEnd: .96 },
 };
 
 // Move a preset handle with its endpoint, preserving their relative hue,
@@ -240,6 +242,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     const demonstrationDistance = chapter.offsetHeight - frameHeight;
     const demonstrationEnd = readingDistance + demonstrationDistance;
     const scrollBeat = clamp((local - readingDistance) / Math.max(1, demonstrationDistance));
+    const touchStory = mobileLayout.matches && touchInput.matches && !motion.matches;
     const beat = motion.matches ? 1 : scrollBeat;
     const leaving = clamp((local - demonstrationEnd) / Math.max(1, chapter.offsetHeight - demonstrationEnd));
     if (top === previousProgress) return;
@@ -258,23 +261,10 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       : index === questionIndex - 1 ? reveal(leaving, .15, .9) : 0;
     canvas.style.setProperty('--question-blur', questionFocus ? `blur(${3 * questionFocus}px)` : 'none');
     const band = scroll.clientHeight;
-    const drift = mobileLayout.matches && touchInput.matches && !motion.matches;
     for (const { frame, start, end, height } of captionStops) {
       const distance = top < start ? start - top : top > end ? end - top : 0;
       const u = Math.min(1, Math.abs(distance) / band);
-      const ease = u * u * (3 - 2 * u);
-      let travel = motion.matches ? distance : distance * ease;
-      if (drift && end > start) {
-        // Match the reading speed at both joins
-        // so small swipes and reversals never hit a stop or trigger catch-up.
-        const span = end - start;
-        // On short screens start at the original position to clear the swatches.
-        const compact = band <= 700;
-        const speed = Math.min(.045, band * (compact ? .018 : .035) / span);
-        const anchor = compact ? start : (start + end) / 2;
-        const offset = (anchor - clamp(top, start, end)) * speed;
-        travel = offset + distance * lerp(speed, 1, ease);
-      }
+      const travel = motion.matches ? distance : distance * u * u * (3 - 2 * u);
       const y = clamp(travel, -height, height);
       const placement = '0 ' + y + 'px';
       if (frame.style.translate !== placement) frame.style.translate = placement;
@@ -288,21 +278,24 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     const move = demonstratedMoves[chapter.id];
     let demo = null;
     if (move) {
-      const wanted = clamp((beat - move.start) / (move.end - move.start));
+      const start = touchStory ? move.touchStart : move.start;
+      const end = touchStory ? move.touchEnd : move.end;
+      const wanted = clamp((beat - start) / (end - start));
       if (index !== previousChapter) {
         moveProgress = index < previousChapter ? 1 : 0;
         lastDragFrame = undefined;
       }
-      const pendingMove = moveProgress !== wanted;
-      if (!motion.matches && !manual && (pendingMove || (beat >= (move.approach ?? .07) && beat < .9))) {
+      const pendingMove = !touchStory && moveProgress !== wanted;
+      const inRange = touchStory ? beat >= start && beat < end : beat >= (move.approach ?? .07) && beat < .9;
+      if (!motion.matches && !manual && (pendingMove || inRange)) {
         const arrived = cursor.hasArrived(chapter.id);
         demo = {
           id: chapter.id, index: move.index, axis: move.axis,
-          hovering: beat >= move.start - .06 || pendingMove,
-          pressed: (beat >= move.start && beat < move.end) || pendingMove,
+          hovering: beat >= start - .06 || pendingMove,
+          pressed: (beat >= start && beat < end) || pendingMove,
         };
-        if (!cursor.hasMouse()) {
-          if (!cursor.awaitingReentry()) moveProgress = wanted;
+        if (touchStory || !cursor.hasMouse()) {
+          if (touchStory || !cursor.awaitingReentry()) moveProgress = wanted;
           lastDragFrame = undefined;
         } else if (arrived) {
           const now = performance.now();
@@ -326,9 +319,10 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       const step = chapterIndices.get(id);
       return index === step ? reveal(moveProgress, 0, 1) : Number(index > step);
     }
-    function demonstrate(id, start, end) {
+    function demonstrate(id, start, end, touchStart = start, touchEnd = end) {
       const step = chapterIndices.get(id);
-      return index > step ? 1 : index === step ? reveal(beat, start, end) : 0;
+      if (index !== step) return Number(index > step);
+      return touchStory ? reveal(beat, touchStart, touchEnd) : reveal(beat, start, end);
     }
     function prepare(id) {
       const step = chapterIndices.get(id);
@@ -343,10 +337,10 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       : previouslyViewedChapter > index && chapter.id === 'routes' && mobileRouteBeat !== undefined
         ? mobileRouteBeat : scrollBeat;
     const automaticBeat = mobileMotion(chapter.id, motionSeed,
-      mobileLayout.matches && touchInput.matches && !motion.matches && !dragging && manualChapter !== index && !(chapter.id === 'pair' && pairChosen) && !exitFrame, top);
+      touchStory && !dragging && manualChapter !== index && !(chapter.id === 'pair' && pairChosen) && !exitFrame, top);
     const named = namedColorAt(naming ? automaticBeat : numbering ? scrollBeat : 1, !naming, motion.matches);
     const labelRoll = numbering ? (motion.matches ? 1 : reveal(scrollBeat, 0, .085)) : 1;
-    const ring = demonstrate('hue', .02, .12);
+    const ring = demonstrate('hue', .02, .12, 0, .12);
     const depth = prepare('lightness');
     const showPair = prepare('pair');
     const pairChapter = chapterIndices.get('pair');
@@ -367,19 +361,18 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       }
     }
     const third = chapter.id === 'third';
-    const mobileThird = mobileLayout.matches && touchInput.matches && !motion.matches;
     if (!third) mobileThirdReady = false;
-    else if (mobileThird && automaticBeat >= .10) mobileThirdReady = true;
-    const thirdEntrance = mobileThird && mobileThirdReady ? 1 : reveal(automaticBeat, 0, .10);
+    else if (touchStory && automaticBeat >= .10) mobileThirdReady = true;
+    const thirdEntrance = touchStory && mobileThirdReady ? 1 : reveal(automaticBeat, 0, .10);
     const thirdPresence = third ? thirdEntrance * (1 - reveal(leaving, .1, .85)) : 0;
     root.toggleAttribute('data-story-third', third && thirdPresence > 0);
     root.style.setProperty('--third-presence', String(thirdPresence));
-    const path = demonstrate('linear', .23, .62);
+    const path = demonstrate('linear', .23, .62, 0, .94);
     const firstBend = dragAmount('path');
     const lastBend = dragAmount('handles');
-    const handles = chapter.id === 'path' && moveProgress > 0 ? 1 : demonstrate('path', .16, .29);
+    const handles = chapter.id === 'path' && moveProgress > 0 ? 1 : demonstrate('path', .16, .29, 0, .14);
     const onDisk = index >= chapterIndices.get('saturation');
-    const grid = demonstrate('saturation', .04, .22);
+    const grid = demonstrate('saturation', .04, .22, 0, .19);
     const routesChapter = chapterIndices.get('routes');
     if (index < routesChapter) mobileRouteBeat = undefined;
     if (index === routesChapter && mobileLayout.matches && touchInput.matches && !motion.matches && manualChapter !== index)
@@ -428,14 +421,14 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     const cubeFocus = prepare('rgb-red');
     const rgbChapter = cubeFocus === 1;
     const finalChapter = chapter.id === 'studio';
-    const endpointReveal = demonstrate('rgb-pair', .10, .31);
-    const rgbPath = demonstrate('rgb-pair', .41, .81);
-    const paletteCount = demonstrate('handles', .72, .8) === 1 && lastBend === 1 ? 5 : demonstrate('linear', .61, .69) === 1 ? 3 : 2;
+    const endpointReveal = demonstrate('rgb-pair', .10, .31, 0, .32);
+    const rgbPath = demonstrate('rgb-pair', .41, .81, .32, 1);
+    const paletteCount = demonstrate('handles', .72, .8, .94, .96) === 1 && lastBend === 1 ? 5 : demonstrate('linear', .61, .69, .93, .96) === 1 ? 3 : 2;
     const modelReveal = rgbChapter ? endpointReveal : 1 - cubeFocus;
     const axisReveal = rgbChapter ? 1 : modelReveal;
     const curveReveal = rgbChapter ? rgbPath : 1 - cubeFocus;
     const cubeConstruction = rgbChapter && endpointReveal < 1 ? {
-      channels: ['rgb-red', 'rgb-green', 'rgb-blue'].map(id => demonstrate(id, .10, .82)),
+      channels: ['rgb-red', 'rgb-green', 'rgb-blue'].map(id => demonstrate(id, .10, .82, 0, 1)),
       opacity: 1 - endpointReveal,
     } : null;
     root.toggleAttribute('data-story-rgb-chapter', rgbChapter);

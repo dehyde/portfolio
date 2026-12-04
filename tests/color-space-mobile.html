@@ -95,9 +95,8 @@ try {
   scroll.scrollTop = nearEnd;
   await settle();
   const nearEndTop = title.getBoundingClientRect().top;
-  const drifting = frame.contentWindow.matchMedia('(hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference)').matches;
-  assert(drifting ? nearEndTop < stop - 2 && stop - nearEndTop < 40 : Math.abs(nearEndTop - stop) < 1,
-    'Only touch readers with motion enabled should see a gentle upward drift');
+  const touchStory = frame.contentWindow.matchMedia('(hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference)').matches;
+  assert(Math.abs(nearEndTop - stop) < 1, 'Captions must stay still throughout the demonstration');
   scroll.scrollTop = end + scroll.clientHeight * .35;
   await settle();
   const approaching = title.getBoundingClientRect().top;
@@ -123,6 +122,17 @@ try {
     right = Math.max(right, x);
   }
   assert(right - left > storyPlot.width * .45, 'Lightness hue ring is too small on mobile');
+  if (touchStory) {
+    const earlyFrame = async fraction => {
+      scroll.scrollTop = chapter.offsetTop + (end - chapter.offsetTop) * fraction;
+      await settle();
+      await settle();
+      assert(Math.abs(title.getBoundingClientRect().top - stop) < 1, 'Lightness caption moved during the swipe');
+      return storyPlot.toDataURL();
+    };
+    const first = await earlyFrame(.06);
+    assert(await earlyFrame(.14) !== first, 'Lightness should respond before the desktop cursor approach ends');
+  }
   const pairChapter = doc.querySelector('#pair');
   scroll.scrollTop = pairChapter.offsetTop + pairChapter.offsetHeight * .25;
   await settle();
@@ -139,7 +149,7 @@ try {
   const captionTop = pairChapter.querySelector('.essay-frame > div').getBoundingClientRect().top;
   const ringCenter = pairPlot.top + pairPlot.height / 2 - 24;
   assert(Math.abs(ringCenter - (headerBottom + captionTop) / 2) < 3, 'Pair hue ring is not centered between the header and caption');
-  if (drifting) {
+  if (touchStory) {
     for (const id of ['begin', 'pair', 'routes', 'third']) {
       const chapter = doc.getElementById(id);
       const duration = chapter.offsetHeight - chapter.firstElementChild.offsetHeight;

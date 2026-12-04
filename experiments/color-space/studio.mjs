@@ -17,10 +17,10 @@ import {
   trackValueAt,
 } from './model.mjs?v=no-hue-badge';
 import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camera.mjs?v=curve-routes';
-import { drawPlot, guideAt } from './plot.mjs?v=third-example';
+import { drawPlot, guideAt } from './plot.mjs?v=visual-scroll';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { mobileLayout, reveal, startEssay } from './story.mjs?v=mobile-pace';
+import { mobileLayout, reveal, startEssay } from './story.mjs?v=visual-scroll';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 

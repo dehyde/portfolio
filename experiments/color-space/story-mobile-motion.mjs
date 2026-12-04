@@ -2,11 +2,13 @@
 // remain entirely scroll-driven. Keep this state separate from desktop motion.
 export function createMobileStoryMotion(schedule, signal) {
   let active, beat = 0, direction = 1, lastTime, lastScroll, timer;
+  let boost = 0;
   const durations = { begin: 5000, pair: 8500, third: 6000, routes: 7500 };
 
   function stop() {
     clearTimeout(timer);
     timer = undefined;
+    boost = 0;
     active = undefined;
     lastTime = undefined;
     lastScroll = undefined;
@@ -30,8 +32,13 @@ export function createMobileStoryMotion(schedule, signal) {
       const elapsed = Math.min(100, now - lastTime);
       const distance = Number.isFinite(scrollPosition) && Number.isFinite(lastScroll)
         ? Math.abs(scrollPosition - lastScroll) : 0;
-      const scrollBoost = Math.min(.018, distance * .00018);
-      beat += direction * (elapsed / durations[chapter] + scrollBoost);
+      // Swipes change playback speed without jumping to another example.
+      // Integrate the decay so the boost also settles between sparse frames.
+      const decay = Math.exp(-elapsed / 110);
+      boost = Math.min(1.5, boost + distance / 50);
+      const extraTime = boost * 110 * (1 - decay);
+      boost *= decay;
+      beat += direction * (elapsed + extraTime) / durations[chapter];
       lastScroll = scrollPosition;
       if (beat >= .999) { beat = .999; direction = -1; }
       if (beat <= 0) { beat = 0; direction = 1; }
