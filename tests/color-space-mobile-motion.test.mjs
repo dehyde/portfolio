@@ -11,6 +11,9 @@ test('scrolling gently accelerates mobile examples while axes stay scroll-driven
   const controller = new AbortController();
   try {
     const progress = createMobileStoryMotion(() => {}, controller.signal);
+    progress('begin', 0, true, 0);
+    time += 100;
+    assert.ok(Math.abs(progress('begin', 0, true, 0) - .02) < 1e-8, 'names take five seconds per pass');
     const initial = progress('pair', .1, true, 100);
     time += 100;
     const resting = progress('pair', .1, true, 100);

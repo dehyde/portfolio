@@ -91,15 +91,22 @@ try {
   const title = chapter.querySelector('h2');
   const stop = title.getBoundingClientRect().top;
   const end = chapter.offsetTop + chapter.offsetHeight - scroll.clientHeight;
+  const nearEnd = end - 10;
+  scroll.scrollTop = nearEnd;
+  await settle();
+  const nearEndTop = title.getBoundingClientRect().top;
+  const drifting = frame.contentWindow.matchMedia('(hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference)').matches;
+  assert(drifting ? nearEndTop < stop - 2 && stop - nearEndTop < 40 : Math.abs(nearEndTop - stop) < 1,
+    'Only touch readers with motion enabled should see a gentle upward drift');
   scroll.scrollTop = end + scroll.clientHeight * .35;
   await settle();
   const approaching = title.getBoundingClientRect().top;
   assert(approaching < stop, 'Reverse scroll must approach the reading stop from above');
-  scroll.scrollTop = end - 10;
+  scroll.scrollTop = nearEnd;
   const immediate = title.getBoundingClientRect().top;
-  assert(immediate >= approaching - 1 && immediate <= stop + 1, 'Reverse scroll overshot the reading stop before paint');
+  assert(immediate >= approaching - 1 && immediate <= nearEndTop + 1, 'Reverse scroll overshot the reading stop before paint');
   await settle();
-  assert(Math.abs(title.getBoundingClientRect().top - stop) < 1, 'Reverse scroll missed the reading stop');
+  assert(Math.abs(title.getBoundingClientRect().top - nearEndTop) < 1, 'Reverse scroll missed the reading stop');
   scroll.scrollTop = chapter.offsetTop + chapter.offsetHeight * .3;
   await settle();
   await settle();
@@ -132,6 +139,13 @@ try {
   const captionTop = pairChapter.querySelector('.essay-frame > div').getBoundingClientRect().top;
   const ringCenter = pairPlot.top + pairPlot.height / 2 - 24;
   assert(Math.abs(ringCenter - (headerBottom + captionTop) / 2) < 3, 'Pair hue ring is not centered between the header and caption');
+  if (drifting) {
+    for (const id of ['begin', 'pair', 'routes', 'third']) {
+      const chapter = doc.getElementById(id);
+      const duration = chapter.offsetHeight - chapter.firstElementChild.offsetHeight;
+      assert(duration > 0 && duration <= scroll.clientHeight * 1.51, id + ' has an excessive automatic reading pause');
+    }
+  }
   const boundary = pairChapter.offsetTop + pairChapter.offsetHeight;
   const framing = async position => {
     scroll.scrollTop = position;
@@ -166,7 +180,7 @@ try {
   frame.height = 568;
   await settle();
   await settle();
-  scroll.scrollTop = pairChapter.offsetTop + pairChapter.offsetHeight * .2;
+  scroll.scrollTop = pairChapter.offsetTop;
   await settle();
   await settle();
   assert(doc.querySelector('.pair-studies').getBoundingClientRect().bottom <= doc.querySelector('.palette').getBoundingClientRect().top,

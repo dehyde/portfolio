@@ -24,6 +24,11 @@ html[data-guided] .palette :is(.section-head, .weight-control) { display: none; 
 #essay-scroll :is(#begin, #values, #routes)::after { height: clamp(2000px, 400dvh, 4800px); }
 #essay-scroll :is(#third, #rgb-red, #rgb-green, #rgb-blue, #rgb-pair)::after { height: clamp(560px, 125dvh, 1600px); }
 #essay-scroll :is(#hue, #saturation, #lightness, #pair)::after { height: clamp(2000px, 320dvh, 3800px); }
+/* Touch examples keep playing while the reader pauses. They need less scroll
+   distance than the desktop sequences that are scrubbed by hand. */
+#essay-scroll[data-touch-story] :is(#begin, #pair, #routes)::after { height: 150dvh; }
+#essay-scroll[data-touch-story] #third::after { height: 95dvh; }
+#essay-scroll[data-touch-story] #values::after { height: 240dvh; }
 #essay-scroll > section:not([data-demonstration]):not(#studio)::after {
   content: '';
   display: block;

@@ -6,7 +6,7 @@ import { createStoryCursor } from './story-cursor.mjs?v=continuous-cursor';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 
 import { bindStoryFinish } from './story-finish.mjs?v=mobile-pull';
-import { createMobileStoryMotion } from './story-mobile-motion.mjs?v=scroll-response';
+import { createMobileStoryMotion } from './story-mobile-motion.mjs?v=mobile-pace';
 
 export const mobileLayout = matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-height: 540px)');
 const touchInput = matchMedia('(hover: none) and (pointer: coarse)');
@@ -258,11 +258,23 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       : index === questionIndex - 1 ? reveal(leaving, .15, .9) : 0;
     canvas.style.setProperty('--question-blur', questionFocus ? `blur(${3 * questionFocus}px)` : 'none');
     const band = scroll.clientHeight;
+    const drift = mobileLayout.matches && touchInput.matches && !motion.matches;
     for (const { frame, start, end, height } of captionStops) {
       const distance = top < start ? start - top : top > end ? end - top : 0;
       const u = Math.min(1, Math.abs(distance) / band);
-      // Drive the whole caption from one position, including the pinned interval.
-      const travel = motion.matches ? distance : distance * u * u * (3 - 2 * u);
+      const ease = u * u * (3 - 2 * u);
+      let travel = motion.matches ? distance : distance * ease;
+      if (drift && end > start) {
+        // Match the reading speed at both joins
+        // so small swipes and reversals never hit a stop or trigger catch-up.
+        const span = end - start;
+        // On short screens start at the original position to clear the swatches.
+        const compact = band <= 700;
+        const speed = Math.min(.045, band * (compact ? .018 : .035) / span);
+        const anchor = compact ? start : (start + end) / 2;
+        const offset = (anchor - clamp(top, start, end)) * speed;
+        travel = offset + distance * lerp(speed, 1, ease);
+      }
       const y = clamp(travel, -height, height);
       const placement = '0 ' + y + 'px';
       if (frame.style.translate !== placement) frame.style.translate = placement;
@@ -794,6 +806,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     if (panel.hidden) return;
     scroll.style.setProperty('--caption-width', scroll.clientWidth + 'px');
     scroll.dataset.captionLayout = '';
+    scroll.toggleAttribute('data-touch-story', mobileLayout.matches && touchInput.matches && !motion.matches);
     const viewport = scroll.clientHeight;
     const sizes = chapters.map(chapter => {
       const frame = chapter.firstElementChild;
@@ -849,7 +862,9 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   for (const chapter of chapters) textResize.observe(chapter.firstElementChild);
   events.signal.addEventListener('abort', () => textResize.disconnect(), { once: true });
   window.addEventListener('resize', sizeTextFrames, options);
-  motion.addEventListener('change', redraw, options);
+  for (const media of [motion, mobileLayout, touchInput]) {
+    media.addEventListener('change', sizeTextFrames, options);
+  }
   document.fonts.ready.then(() => {
     if (!events.signal.aborted) sizeTextFrames();
   });
