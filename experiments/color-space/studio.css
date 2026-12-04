@@ -1492,14 +1492,11 @@ button.swatch:is(:hover, :focus-visible)::after { opacity: 1; }
     gap: 2px;
     width: min(236px, calc(100% - 32px));
     height: auto;
-    padding: 1px 3px;
-    border: 1px solid #ffffff20;
-    border-radius: 9px;
-    background: #202020;
+    padding: 2px 4px;
   }
   .space-row { flex: 1; min-width: 0; height: 44px; }
-  .space-row .mini { justify-content: center; border-radius: 6px; }
-  .space-row.is-active .mini { background: transparent; }
+  .space-row .mini { justify-content: center; border-radius: 6px; background: transparent; }
+  .space-row:not(.is-active) .mini:hover .mini-head strong { color: #aaa; }
   .space-row.is-active .mini::before {
     content: ''; position: absolute; inset: 4px 0;
     border-radius: 6px; background: #414141;

@@ -240,6 +240,10 @@ try {
   assert(getComputedStyle(top.querySelector('.copy-action')).display === 'none' &&
     doc.querySelector('.palette-copy summary').getClientRects().length, 'Mobile palette copy control is unavailable');
   const buttons = [...doc.querySelectorAll('#linked .mini')];
+  const selector = style(doc.querySelector('#linked'));
+  assert(selector.backgroundColor === 'rgba(0, 0, 0, 0)' && selector.borderTopWidth === '0px',
+    'Mobile space selector should have no enclosing fill or stroke');
+  assert(buttons.every(button => button.getBoundingClientRect().height >= 44), 'Space tap targets shrank');
   const endpoints = () => [doc.querySelector('#swatches').firstElementChild, doc.querySelector('#swatches').lastElementChild]
     .map(el => el.textContent).join('/');
   const pair = endpoints();
@@ -283,6 +287,10 @@ try {
     const view = button.querySelector('strong').textContent;
     assert(doc.querySelector('#space-title').textContent === view && button.getAttribute('aria-pressed') === 'true', 'Incorrect selected view');
     assert(doc.querySelector('[name="drawing-space"]:checked').value === view.toLowerCase(), 'Drawing space differs from segment');
+    assert(buttons.every(item => {
+      const highlight = frame.contentWindow.getComputedStyle(item, '::before');
+      return (highlight.content !== 'none' && highlight.backgroundColor !== 'rgba(0, 0, 0, 0)') === (item === button);
+    }), 'Only the selected space should have a highlight');
     assert(endpoints() === pair, 'Switching segments changed an endpoint');
     assert(!doc.querySelector('.space-transition'), 'Hidden preview is animating');
     await settle();
