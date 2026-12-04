@@ -22,7 +22,7 @@
         document.title = 'Color Coordinates Story';
       }
     </script>
-    <link rel="stylesheet" href="story.css?v=about-menu">
+    <link rel="stylesheet" href="story.css?v=mobile-swipe">
     <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
     <link rel="stylesheet" href="studio.css?v=about-menu" />
   </head>
@@ -166,7 +166,7 @@
       </section>
     </main>
     <aside id="essay" hidden aria-label="A visual essay about color">
-      <div id="story-scroll-reminder" aria-hidden="true"><span class="scroll-icon"></span>Scroll to continue</div>
+      <div id="story-scroll-reminder" aria-hidden="true"><span class="scroll-icon"></span><span class="scroll-copy">Scroll to continue</span><span class="swipe-copy">Swipe to continue</span></div>
       <div class="story-shortcuts">
         <span id="release-cursor"><kbd>Esc</kbd> to regain mouse control</span>
         <button id="skip-essay" type="button" aria-label="Hold Space to skip to playground">
@@ -188,7 +188,7 @@
             <canvas id="hero-surface" aria-hidden="true"></canvas>
             <h1 id="welcome-title"><small>An experiment <em>in</em></small> visualizing color harmony <span><em>in</em> 3D space</span></h1>
             <canvas id="hero-foreground" aria-hidden="true"></canvas>
-            <button type="button" id="welcome-story">Scroll to follow the story <span class="scroll-icon" aria-hidden="true"></span></button>
+            <button type="button" id="welcome-story"><span class="scroll-copy">Scroll to follow the story</span><span class="swipe-copy">Swipe to follow the story</span> <span class="scroll-icon" aria-hidden="true"></span></button>
           </div>
         </div>
         <section id="begin" data-demonstration><div class="essay-frame"><div>
@@ -280,6 +280,6 @@
       </div>
     </aside>
     <canvas id="story-cursor" hidden aria-hidden="true"></canvas>
-    <script type="module" src="studio.mjs?v=about-menu"></script>
+    <script type="module" src="studio.mjs?v=mobile-swipe"></script>
   </body>
 </html>

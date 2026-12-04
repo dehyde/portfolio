@@ -21,7 +21,17 @@ function settle() {
   return new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
 }
 try {
-  let doc = await open('?view=story#lightness');
+  let doc = await open('?view=home');
+  const homeCard = doc.querySelector('#skip-essay').getBoundingClientRect();
+  assert(Math.abs(homeCard.left + homeCard.width / 2 - frame.contentWindow.innerWidth / 2) < 1, 'Mobile playground card is not centered');
+  if (frame.contentWindow.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+    const cue = doc.querySelector('#welcome-story');
+    assert(frame.contentWindow.getComputedStyle(cue.querySelector('.swipe-copy')).display !== 'none', 'Touch swipe instruction is hidden');
+    const hand = frame.contentWindow.getComputedStyle(cue.querySelector('.scroll-icon'), '::before');
+    assert(hand.content.includes('☝'), 'Touch swipe indicator is missing');
+    assert(hand.animationName === (frame.contentWindow.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : 'story-swipe'), 'Touch swipe animation does not respect motion preferences');
+  }
+  doc = await open('?view=story#lightness');
   const scroll = doc.querySelector('#essay-scroll');
   for (const selector of ['.brand', '#skip-essay', '.palette', '#essay-plot']) {
     assert(scroll.contains(doc.querySelector(selector)), selector + ' is outside the scroller');

@@ -494,3 +494,37 @@ html[data-story-exit] .palette-controls { translate: 0 calc(-6px * (1 - var(--to
   .story-touch-controls .story-shortcuts,
   .story-touch-controls .palette:not([inert]) { pointer-events: auto; }
 }
+
+.swipe-copy { display: none; }
+@media (max-width: 760px) {
+  .story-shortcuts {
+    right: auto;
+    left: calc(50% * (1 - var(--shortcut, 1)) + (100% - clamp(22px, 4vw, 68px) - env(safe-area-inset-right)) * var(--shortcut, 1));
+    transform: translateX(calc(-50% - 50% * var(--shortcut, 1)));
+  }
+}
+@media (hover: none) and (pointer: coarse) {
+  .scroll-copy { display: none; }
+  .swipe-copy { display: inline; }
+  .scroll-icon { width: 21px; height: 24px; border: 0; border-radius: 0; }
+  .scroll-icon::after { display: none; animation: none !important; }
+  .scroll-icon::before {
+    content: '☝︎';
+    display: block;
+    color: currentColor;
+    font: 20px/24px sans-serif;
+    text-align: center;
+  }
+}
+@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  html[data-welcome] .scroll-icon::before, #story-scroll-reminder[data-visible] .scroll-icon::before {
+    animation: story-swipe 1.9s ease-in-out infinite;
+  }
+  @keyframes story-swipe {
+    0%, 18% { transform: translateY(3px); opacity: 1; }
+    64%, 80% { transform: translateY(-4px); opacity: 1; }
+    90% { transform: translateY(-4px); opacity: 0; }
+    91% { transform: translateY(3px); opacity: 0; }
+    100% { opacity: 1; }
+  }
+}
