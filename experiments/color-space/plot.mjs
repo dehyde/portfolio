@@ -450,6 +450,7 @@ function drawReferenceLayers(canvas, ctx, space, camera, scene, transform, dpi, 
     camera.pitch,
     camera.roll ?? 0,
     camera.zoom,
+    scene.silhouetteZoom,
     scene.gridZoom,
     cloudMode,
     scene.showBoundary,
@@ -523,7 +524,7 @@ function drawReferenceLayers(canvas, ctx, space, camera, scene, transform, dpi, 
           width,
           height,
           silhouetteDpi,
-          camera.zoom,
+          scene.silhouetteZoom ?? camera.zoom,
           1 - amount,
           cutDepth,
           space === spaces.rgb || space === spaces.hsl,
@@ -620,7 +621,7 @@ function drawReferenceLayers(canvas, ctx, space, camera, scene, transform, dpi, 
       cache.storyMask ??= document.createElement('canvas');
       background.save();
       background.globalAlpha = ctx.globalAlpha;
-      drawSilhouette(background, cache.storyMask, null, triangles, project, width, height, targetDpi, camera.zoom, 1 - amount, cutDepth, space === spaces.rgb || space === spaces.hsl);
+      drawSilhouette(background, cache.storyMask, null, triangles, project, width, height, targetDpi, scene.silhouetteZoom ?? camera.zoom, 1 - amount, cutDepth, space === spaces.rgb || space === spaces.hsl);
       background.restore();
     }
   }
@@ -908,6 +909,11 @@ export function drawPlot(canvas, space, camera, scene, miniature = false, transi
   ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
   ctx.clearRect(0, 0, w, h);
   const scale = Math.min(w / (3.65 - 0.5 * amount), h / (3.35 - 0.3 * amount));
+  // The story viewport can shrink independently of camera zoom. Scale the
+  // silhouette's expansion and blur along with the model's projected size.
+  if (scene.storySilhouette) {
+    scene = { ...scene, silhouetteZoom: camera.zoom * scale / (w / 3.65) };
+  }
   const centerY = (scene.transitionNarrow ?? w < 600) ? h / 2 - 24 * (1 - amount) : h / 2;
   const transform = cameraTransform(camera, w / 2, centerY, scale);
   const project = transform.project;
