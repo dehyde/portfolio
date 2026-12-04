@@ -45,6 +45,28 @@ try {
     right = Math.max(right, x);
   }
   assert(right - left > storyPlot.width * .45, 'Lightness hue ring is too small on mobile');
+  const pairChapter = doc.querySelector('#pair');
+  scroll.scrollTop = pairChapter.offsetTop + pairChapter.offsetHeight * .25;
+  await settle();
+  await settle();
+  const pairPlot = doc.querySelector('#plot').getBoundingClientRect();
+  const headerBottom = doc.querySelector('.top').getBoundingClientRect().bottom;
+  const captionTop = pairChapter.querySelector('.essay-frame > div').getBoundingClientRect().top;
+  const ringCenter = pairPlot.top + pairPlot.height / 2 - 24;
+  assert(Math.abs(ringCenter - (headerBottom + captionTop) / 2) < 3, 'Pair hue ring is not centered between the header and caption');
+  const boundary = pairChapter.offsetTop + pairChapter.offsetHeight;
+  const framing = async position => {
+    scroll.scrollTop = position;
+    await settle();
+    await settle();
+    const rect = doc.querySelector('#plot').getBoundingClientRect();
+    return [rect.top, rect.height, doc.querySelector('.palette').getBoundingClientRect().top];
+  };
+  const beforeBoundary = await framing(boundary - 1);
+  const afterBoundary = await framing(boundary + 1);
+  assert(beforeBoundary.every((value, i) => Math.abs(value - afterBoundary[i]) < 2),
+    'Pair visualization or palette jumps at the next chapter');
+
   scroll.scrollTop = doc.querySelector('#rgb-blue').offsetTop + 200;
   await settle();
   await settle();

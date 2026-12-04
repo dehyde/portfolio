@@ -172,6 +172,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     delete root.dataset.storyRgb;
     delete root.dataset.storyRgbChapter;
     delete root.dataset.storyPair;
+    root.style.removeProperty('--story-pair-frame');
     skip.parentElement.hidden = false;
     skip.inert = false;
     events.abort();
@@ -396,8 +397,11 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     skip.inert = finalChapter;
     skip.parentElement.hidden = finalChapter;
     const unlock = reveal(exitProgress, .14, .93);
+    const pairFrame = index === pairChapter ? 1 - reveal(leaving, 0, 1)
+      : index === pairChapter - 1 ? reveal(leaving, 0, 1) : 0;
+    root.style.setProperty('--story-pair-frame', String(pairFrame));
     root.style.setProperty('--studio-reveal', String(unlock));
-    root.style.setProperty('--guide-plot-height', lerp(chapter.id === 'pair' ? 36 : rgbChapter ? 46 : 60, 100, unlock) + '%');
+    root.style.setProperty('--guide-plot-height', lerp(mobileLayout.matches ? lerp(rgbChapter ? 46 : 60, 36, pairFrame) : chapter.id === 'pair' ? 36 : rgbChapter ? 46 : 60, 100, unlock) + '%');
     root.style.setProperty('--guide-plot-top', (5 * (1 - unlock)) + '%');
     main.inert = showPair < 1 || Boolean(exitFrame);
     palette.inert = main.inert;
@@ -431,7 +435,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
         pitch: clamp(lerp(lerp(Math.PI/2, spaces.hsl.camera.pitch, depth) - .48 * sideView + routePitch, cubeCamera.pitch, cubeFocus) + pitchOffset * depth, -1.5, Math.PI/2),
         roll: -.17 * sideView,
       },
-      zoomFactor: lerp(1.65, 1, depth) * lerp(1, .74, questionFocus) * (mobileLayout.matches ? lerp(1, rgbChapter ? 1.32 : 1.5, depth * (1 - unlock)) : 1),
+      zoomFactor: lerp(1.65, 1, depth) * lerp(1, .74, questionFocus) * (mobileLayout.matches ? lerp(1, rgbChapter ? 1.32 : 1.5 + .15 * pairFrame, depth * (1 - unlock)) : 1),
       count: rgbChapter && rgbPath < 1 ? 2 : paletteCount,
       marker, markerOpacity: modelReveal, markerScale: named.scale, markerFocus: named.focus * (1 - ring),
       showingColorName: naming, labelReveal: named.labelReveal,
