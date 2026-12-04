@@ -20,7 +20,7 @@ import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camer
 import { drawPlot, guideAt } from './plot.mjs?v=anchored-names';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { mobileLayout, reveal, startEssay } from './story.mjs?v=mobile-pair-transition';
+import { mobileLayout, reveal, startEssay } from './story.mjs?v=about-menu';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
@@ -32,6 +32,17 @@ const restingHint = dragHint.textContent;
 const orbitHint = byId('orbit-hint');
 const hintBar = document.querySelector('.stage-foot');
 const paletteActions = document.querySelector('.palette-actions');
+const aboutMenu = document.querySelector('.about-menu');
+document.addEventListener('pointerdown', event => {
+  if (aboutMenu.open && !aboutMenu.contains(event.target)) aboutMenu.open = false;
+});
+aboutMenu.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !aboutMenu.open) return;
+  event.preventDefault();
+  event.stopPropagation();
+  aboutMenu.open = false;
+  aboutMenu.querySelector('summary').focus({ preventScroll: true });
+});
 const cloudMenu = byId('point-cloud');
 const defaultCamera = { ...homeCamera(), zoom: 0.85 };
 const camera = { ...defaultCamera };
@@ -229,11 +240,12 @@ function paint(timestamp = performance.now()) {
     path: curveSamples,
     samples: paletteSamples,
   };
-  const viewCamera = { ...camera, zoom: camera.zoom * spaceZoom[state.key] * mobileMagnification };
+  const mobileCubeScale = mobileLayout.matches && state.key === 'rgb' ? 1.12 : 1;
+  const viewCamera = { ...camera, zoom: camera.zoom * spaceZoom[state.key] * mobileMagnification * (presentation ? 1 : mobileCubeScale) };
   if (presentation) {
     Object.assign(viewCamera, presentation.camera);
     scene.gridZoom = viewCamera.zoom;
-    viewCamera.zoom *= presentation.zoomFactor;
+    viewCamera.zoom *= presentation.zoomFactor * lerp(1, mobileCubeScale, presentation.unlock);
     scene.presentation = presentation;
     scene.controls = [presentation.marker, ...state.controls.slice(1)];
     scene.path = curveSamples.slice(0, Math.ceil(curveSamples.length * presentation.path));
@@ -1018,7 +1030,6 @@ function beginStory(chapterHash) {
   Object.assign(camera, spaces.hsl.camera);
   switchSpace('hsl');
   updatePalette();
-  byId('start-story').hidden = true;
   story = startEssay(state.controls, view => {
     presentation = view;
     const spaceChanged = state.key !== view.space;
@@ -1045,12 +1056,13 @@ function beginStory(chapterHash) {
     Object.assign(camera, fromHero || (direct && !editedPair) ? defaultCamera : storyCamera);
     camera.roll = 0;
     updatePalette();
-    byId('start-story').hidden = false;
     schedule();
   }, chapterHash, selectPoint);
 }
 if (guided) beginStory(opensWithChoices ? '' : location.hash);
-byId('start-story').addEventListener('click', () => {
+document.querySelector('.brand').addEventListener('click', event => {
+  if (document.documentElement.hasAttribute('data-guided') || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
   history.replaceState(null, '', 'playground.html?view=home');
   beginStory('');
   openStoryEntrance();
@@ -1060,7 +1072,6 @@ byId('start-story').addEventListener('click', () => {
     canvas.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 360, easing: 'ease-out' });
   }
 });
-if (!guided) byId('start-story').hidden = false;
 
 if (opensWithChoices) openStoryEntrance();
 
@@ -1240,7 +1251,6 @@ function openStoryEntrance() {
     const miniature = mini.getBoundingClientRect();
     const projected = miniLayout.transform.project([0, 0, 0]);
     const miniatureScale = miniature.width / mini.clientWidth;
-    const controlFrom = storyChoice.getBoundingClientRect();
     root.dataset.opening = '';
     document.body.append(welcome);
     story.skipToPlayground(cubeScene.controls);
@@ -1259,16 +1269,14 @@ function openStoryEntrance() {
     const x = miniature.left + projected[0] * miniatureScale - rect.left - center[0];
     const y = miniature.top + projected[1] * miniatureScale - rect.top - center[1];
     canvas.style.transformOrigin = center[0] + 'px ' + center[1] + 'px';
-    const control = byId('start-story');
-    const editorControls = [document.querySelector('main'), paletteActions, control];
+    const editorControls = [document.querySelector('main'), paletteActions];
     for (const element of editorControls) element.inert = true;
-    const at = control.getBoundingClientRect();
     const start = performance.now();
     const duration = 680;
     function advance(now) {
       const progress = motion.matches ? 1 : clamp((now - start) / duration);
       const revealControls = reveal(progress, .35, .95);
-      drawPlot(canvas, spaces.rgb, { ...camera, zoom: camera.zoom * spaceZoom.rgb }, {
+      drawPlot(canvas, spaces.rgb, { ...camera, zoom: camera.zoom * spaceZoom.rgb * (mobileLayout.matches ? 1.12 : 1) }, {
         ...state, drawingSpace: spaces[state.drawIn], path: curveSamples, samples: paletteSamples,
         showBoundary: progress < 1, boundaryWidth: lerp(2.1, .85, progress),
         cloudMode: state.cloudMode,
@@ -1279,7 +1287,6 @@ function openStoryEntrance() {
       canvas.style.transform = translateAndScale(x * travel, y * travel, lerp(1, scale, travel));
       welcome.style.opacity = 1 - reveal(progress, 0, .5);
       root.style.setProperty('--entry-arrival', reveal(progress, .68, 1));
-      control.style.transform = translateAndScale((controlFrom.left - at.left) * travel, (controlFrom.top - at.top) * travel);
       if (progress < 1) {
         requestAnimationFrame(advance);
         return;
@@ -1287,7 +1294,7 @@ function openStoryEntrance() {
       welcome.hidden = true;
       welcome.style.opacity = '';
       scroll.querySelector('.essay-opening-position').append(welcome);
-      control.style.transform = canvas.style.transform = canvas.style.transformOrigin = '';
+      canvas.style.transform = canvas.style.transformOrigin = '';
       root.style.removeProperty('--entry-arrival');
       delete root.dataset.opening;
       for (const element of editorControls) element.inert = false;

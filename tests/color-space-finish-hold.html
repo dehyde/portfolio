@@ -66,6 +66,15 @@ frame.addEventListener('load', async () => {
     await wait(100);
     scroll.scrollTop = scroll.scrollHeight;
     await wait(60);
+    const touch = (type, y) => scroll.dispatchEvent(new win.PointerEvent(type, {
+      bubbles: true, pointerId: 8, isPrimary: true, pointerType: 'touch', button: 0,
+      buttons: type === 'pointerup' ? 0 : 1, clientX: 150, clientY: y,
+    }));
+    touch('pointerdown', 260);
+    touch('pointermove', 256);
+    assert(holding(), 'A short upward touch pull should start the fill');
+    touch('pointerup', 256);
+    assert(!holding(), 'Releasing the short pull should cancel the fill');
     const swatches = doc.querySelector('#swatches');
     const storyY = swatches.getBoundingClientRect().top;
     mouse('pointerdown', 260);

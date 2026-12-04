@@ -1664,24 +1664,50 @@ html[data-guided] .creator-credit, html[data-opening] .creator-credit { display:
 /* Keep the mobile header, space selection and palette in distinct bands. */
 @media (max-width: 620px) {
   html:not([data-guided]) .top {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 38px 42px;
+    display: flex;
+    min-height: 60px;
+    height: 60px;
     align-items: center;
-    column-gap: 8px;
-    padding: 5px 16px;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 0 16px;
   }
   html:not([data-guided]) .brand { font-size: clamp(14px, 4.6vw, 18px); gap: 8px; letter-spacing: -.7px; white-space: nowrap; }
   html:not([data-guided]) .mark { width: 28px; height: 28px; }
-  html:not([data-guided]) #start-story { grid-column: 1; grid-row: 2; justify-self: start; min-height: 40px; padding-left: 0; }
-  html:not([data-guided]) .palette-actions { grid-column: 2; grid-row: 2; justify-self: end; }
+  html:not([data-guided]) .palette-actions { margin-left: auto; }
   html:not([data-guided]) .palette-actions .copy-action { display: none; }
   html:not([data-guided]) .palette-actions summary { min-height: 40px; display: flex; align-items: center; }
-  html:not([data-guided]) .stage-foot { top: 100px; font-size: 10px; gap: 18px; }
-  html:not([data-guided]) .linked { top: 126px; }
-  html:not([data-guided]) #notifications { top: 186px; }
+  html:not([data-guided]) .stage-foot { top: 75px; font-size: 10px; gap: 18px; }
+  html:not([data-guided]) .linked { top: 101px; }
+  html:not([data-guided]) #notifications { top: 161px; }
 }
 
 @media (max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-height: 540px) {
   #endpoint-editor { display: none !important; }
+}
+
+.about-menu { position: relative; flex: none; margin-left: 8px; }
+.about-menu summary {
+  display: grid; place-items: center; width: 36px; height: 36px;
+  list-style: none; cursor: pointer; color: #d2d2d2; border-radius: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.about-menu summary::-webkit-details-marker { display: none; }
+.about-menu summary span {
+  display: grid; place-items: center; width: 17px; height: 17px;
+  border: 1px solid currentColor; border-radius: 50%; font: 600 11px/1 var(--body-font);
+}
+.about-menu summary:hover, .about-menu[open] summary { background: #ffffff0c; color: white; }
+.about-menu summary:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.about-card {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 10;
+  width: max-content; max-width: calc(100vw - 32px); padding: 14px 16px;
+  border: 1px solid #ffffff25; border-radius: 8px; background: #292929;
+  box-shadow: 0 6px 24px #0006; color: #c6c6c6; font: 12px/1.5 var(--body-font);
+}
+.about-card a { color: #f1f1f1; text-underline-offset: 3px; }
+html[data-guided] .about-menu { margin-left: auto; }
+@media (max-width: 620px) {
+  .about-menu { margin-left: 0; }
+  .about-menu summary { width: 40px; height: 40px; }
 }

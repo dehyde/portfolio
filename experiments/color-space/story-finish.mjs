@@ -46,7 +46,7 @@ export function bindStoryFinish(scroll, button, duration, finish, busy, signal) 
   }
   function usable(target) {
     return target instanceof Element &&
-      (target.closest('#finish-story') || !target.closest('a, button, input, select, textarea, [contenteditable="true"], [role="dialog"]'));
+      (target.closest('#finish-story') || !target.closest('a, button, summary, input, select, textarea, [contenteditable="true"], [role="dialog"]'));
   }
 
   window.addEventListener('pointerdown', event => {
@@ -54,7 +54,7 @@ export function bindStoryFinish(scroll, button, duration, finish, busy, signal) 
     reset();
     suppressClick = false;
     if (atEnd() && !busy() && usable(event.target)) {
-      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, threshold: event.pointerType === 'touch' ? 4 : 8 };
     }
   }, options);
   window.addEventListener('pointermove', event => {
@@ -63,7 +63,7 @@ export function bindStoryFinish(scroll, button, duration, finish, busy, signal) 
     const up = pointer.y - event.clientY;
     const across = Math.abs(event.clientX - pointer.x);
     if (up < -8 || across > Math.max(8, up)) return reset();
-    if (up < 8) {
+    if (up < pointer.threshold) {
       if (hold) reset();
       return;
     }

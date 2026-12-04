@@ -22,20 +22,15 @@
         document.title = 'Color Coordinates Story';
       }
     </script>
-    <link rel="stylesheet" href="story.css?v=mobile-pair-transition">
+    <link rel="stylesheet" href="story.css?v=about-menu">
     <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
-    <link rel="stylesheet" href="studio.css?v=mobile-no-editor" />
+    <link rel="stylesheet" href="studio.css?v=about-menu" />
   </head>
   <body>
     <header class="top">
       <a class="brand" href="./" target="_top" aria-label="Color Coordinates home">
         <svg class="mark" aria-hidden="true" viewBox="-17 -18 34 36"></svg>Color Coordinates
       </a>
-      <button id="start-story" type="button" hidden>
-        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M13 12H8a4 4 0 0 1-4-4V3m-3 3 3-3 3 3"/>
-        </svg>Follow the story
-      </button>
       <nav class="palette-actions" aria-label="Palette actions">
         <div class="copy-action">
           <button type="button" data-export="css" title="Copy palette as CSS custom properties">Copy palette</button>
@@ -56,6 +51,10 @@
           </div>
         </details>
       </nav>
+      <details class="about-menu" name="palette-menu">
+        <summary aria-label="About Color Coordinates" title="About Color Coordinates"><span aria-hidden="true">i</span></summary>
+        <div class="about-card">Created by <a href="../../" target="_top">Tom Bar-Gal Arbiv</a></div>
+      </details>
       <div class="history" hidden>
         <button id="undo" class="soft" disabled>↶ <span>Undo</span></button
         ><button id="redo" class="soft" disabled>↷ <span>Redo</span></button>
@@ -281,6 +280,6 @@
       </div>
     </aside>
     <canvas id="story-cursor" hidden aria-hidden="true"></canvas>
-    <script type="module" src="studio.mjs?v=mobile-pair-transition"></script>
+    <script type="module" src="studio.mjs?v=about-menu"></script>
   </body>
 </html>

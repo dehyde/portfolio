@@ -27,6 +27,10 @@ try {
     assert(scroll.contains(doc.querySelector(selector)), selector + ' is outside the scroller');
   }
   const style = el => frame.contentWindow.getComputedStyle(el);
+  const aboutInStory = doc.querySelector('.about-menu');
+  aboutInStory.querySelector('summary').click();
+  assert(aboutInStory.open && aboutInStory.querySelector('a').getAttribute('href') === '../../', 'About should work in the story');
+  aboutInStory.querySelector('summary').click();
   const plot = doc.querySelector('#essay-plot');
   assert(style(plot).touchAction.includes('pan-y'), 'Plot blocks vertical swipes');
   assert(style(doc.querySelector('#lightness .essay-frame')).position === 'sticky', 'Caption is outside the native scroll chain');
@@ -75,10 +79,14 @@ try {
   doc = await open('');
   const top = doc.querySelector('.top');
   const brand = doc.querySelector('.brand').getBoundingClientRect();
-  const follow = doc.querySelector('#start-story').getBoundingClientRect();
   const share = doc.querySelector('.palette-actions > details').getBoundingClientRect();
-  assert(follow.top >= brand.bottom && share.top >= brand.bottom, 'Mobile navigation overlaps the brand');
-  assert(follow.right < share.left, 'Mobile navigation actions overlap');
+  const about = doc.querySelector('.about-menu summary').getBoundingClientRect();
+  assert(brand.right < share.left && share.right <= about.left, 'Mobile header controls overlap');
+  assert(share.top < brand.bottom && about.top < brand.bottom, 'Mobile header actions must share the brand row');
+  const aboutMenu = doc.querySelector('.about-menu');
+  aboutMenu.querySelector('summary').click();
+  assert(aboutMenu.open && aboutMenu.querySelector('a').getAttribute('href') === '../../', 'About should expose the portfolio link');
+  aboutMenu.querySelector('summary').click();
   assert(getComputedStyle(top.querySelector('.copy-action')).display === 'none' &&
     doc.querySelector('.palette-copy summary').getClientRects().length, 'Mobile palette copy control is unavailable');
   const buttons = [...doc.querySelectorAll('#linked .mini')];
@@ -91,7 +99,7 @@ try {
   firstSwatch.click();
   assert(editor.hidden && doc.querySelector('#selection-description').textContent, 'Mobile swatch must select without opening the editor');
   assert(!firstSwatch.hasAttribute('aria-haspopup') && firstSwatch.getAttribute('aria-controls') === 'plot', 'Mobile swatch describes a missing dialog');
-  const view = cameraTransform({ yaw: -.62, pitch: .34, zoom: .6375 }, canvas.clientWidth / 2, canvas.clientHeight / 2 - 24,
+  const view = cameraTransform({ yaw: -.62, pitch: .34, zoom: .6375 * 1.12 }, canvas.clientWidth / 2, canvas.clientHeight / 2 - 24,
     Math.min(canvas.clientWidth / 3.65, canvas.clientHeight / 3.35));
   const [px, py] = view.project(positionOf(spaces.rgb, fromHex('#5241C8')));
   const rect = canvas.getBoundingClientRect();

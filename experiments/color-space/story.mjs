@@ -5,7 +5,7 @@ import { homeCamera, moveProjectedPoint, setEndpointSlice } from './camera.mjs?v
 import { createStoryCursor } from './story-cursor.mjs?v=continuous-cursor';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 
-import { bindStoryFinish } from './story-finish.mjs?v=wheel-release';
+import { bindStoryFinish } from './story-finish.mjs?v=mobile-pull';
 
 export const mobileLayout = matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-height: 540px)');
 let storyCursor;

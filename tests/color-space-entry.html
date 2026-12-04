@@ -133,8 +133,8 @@ frame.addEventListener('load', async () => {
     assert(doc.querySelector('#plot') === plot, 'Playground replaced the live plot');
     assert(doc.querySelector('input[name="drawing-space"]:checked').value === 'rgb' &&
       doc.querySelector('#space-title').textContent === 'RGB', 'Skipping the story must open RGB drawing and view');
-    assert(!doc.querySelector('#start-story').hidden, 'Story entry missing in playground');
-    doc.querySelector('#start-story').click();
+    assert(doc.querySelector('.about-menu summary'), 'About control missing in playground');
+    doc.querySelector('.brand').click();
     assert(!doc.querySelector('#essay').hidden && doc.querySelector('#essay-scroll').scrollTop === 0, 'Story did not restart');
     assert(win.location.search === '?view=home' && !welcome.hidden && !welcome.inert &&
       skip.hasAttribute('data-open') && doc.activeElement === cue, 'Follow the story should restore the splash and its two choices');
@@ -178,7 +178,7 @@ frame.addEventListener('load', async () => {
     const projected = [...editorDoc.querySelectorAll('#swatches .value')].map(el => el.textContent);
     assert(projected[0] === swatches[0] && projected.slice(1).join() === expected.join(),
       'Changing the drawing basis back must recover the clicked hero curve and preserve both endpoints');
-    editorDoc.querySelector('#start-story').click();
+    editorDoc.querySelector('.brand').click();
     const splash = editorDoc.querySelector('#welcome');
     assert(!splash.hidden && !splash.inert && splash.parentElement.classList.contains('essay-opening-position') &&
       Number(win.getComputedStyle(splash).opacity) === 1 && editorDoc.querySelector('#skip-essay').hasAttribute('data-open'),
