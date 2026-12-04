@@ -28,6 +28,21 @@ try {
   const plot = doc.querySelector('#essay-plot');
   assert(style(plot).touchAction.includes('pan-y'), 'Plot blocks vertical swipes');
   assert(style(doc.querySelector('#lightness .essay-frame')).position === 'sticky', 'Caption is outside the native scroll chain');
+  const chapter = doc.querySelector('#lightness');
+  scroll.scrollTop = chapter.offsetTop + chapter.offsetHeight * .3;
+  await settle();
+  await settle();
+  const storyPlot = doc.querySelector('#plot');
+  const pixels = storyPlot.getContext('2d').getImageData(0, 0, storyPlot.width, storyPlot.height).data;
+  let left = storyPlot.width, right = 0;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+    if (Math.max(r, g, b) < 200 || Math.max(r, g, b) - Math.min(r, g, b) < 170) continue;
+    const x = (i / 4) % storyPlot.width;
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+  }
+  assert(right - left > storyPlot.width * .45, 'Lightness hue ring is too small on mobile');
   scroll.scrollTop = doc.querySelector('#rgb-blue').offsetTop + 200;
   await settle();
   await settle();

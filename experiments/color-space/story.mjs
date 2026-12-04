@@ -431,7 +431,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
         pitch: clamp(lerp(lerp(Math.PI/2, spaces.hsl.camera.pitch, depth) - .48 * sideView + routePitch, cubeCamera.pitch, cubeFocus) + pitchOffset * depth, -1.5, Math.PI/2),
         roll: -.17 * sideView,
       },
-      zoomFactor: lerp(1.65, 1, depth) * lerp(1, .74, questionFocus) * (mobileLayout.matches ? lerp(1, 1.22, depth * (1 - unlock)) : 1),
+      zoomFactor: lerp(1.65, 1, depth) * lerp(1, .74, questionFocus) * (mobileLayout.matches ? lerp(1, rgbChapter ? 1.32 : 1.5, depth * (1 - unlock)) : 1),
       count: rgbChapter && rgbPath < 1 ? 2 : paletteCount,
       marker, markerOpacity: modelReveal, markerScale: named.scale, markerFocus: named.focus * (1 - ring),
       showingColorName: naming, labelReveal: named.labelReveal,
