@@ -22,9 +22,9 @@
         document.title = 'Color Coordinates Story';
       }
     </script>
-    <link rel="stylesheet" href="story.css?v=mobile-swipe">
+    <link rel="stylesheet" href="story.css?v=gesture-icon">
     <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
-    <link rel="stylesheet" href="studio.css?v=about-menu" />
+    <link rel="stylesheet" href="studio.css?v=about-project" />
   </head>
   <body>
     <header class="top">
@@ -52,8 +52,14 @@
         </details>
       </nav>
       <details class="about-menu" name="palette-menu">
-        <summary aria-label="About Color Coordinates" title="About Color Coordinates"><span aria-hidden="true">i</span></summary>
-        <div class="about-card">Created by <a href="../../" target="_top">Tom Bar-Gal Arbiv</a></div>
+        <summary aria-label="About Color Coordinates" title="About Color Coordinates">
+          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+        </summary>
+        <div class="about-card">
+          <h2>About the experiment</h2>
+          <p>Can thinking of colors as points in 3D space help us find harmonious color combinations? Explore the story, then shape a palette of your own.</p>
+          <div class="about-credit">Created by <a href="../../" target="_top">Tom Bar-Gal Arbiv</a></div>
+        </div>
       </details>
       <div class="history" hidden>
         <button id="undo" class="soft" disabled>↶ <span>Undo</span></button
@@ -166,7 +172,7 @@
       </section>
     </main>
     <aside id="essay" hidden aria-label="A visual essay about color">
-      <div id="story-scroll-reminder" aria-hidden="true"><span class="scroll-icon"></span><span class="scroll-copy">Scroll to continue</span><span class="swipe-copy">Swipe to continue</span></div>
+      <div id="story-scroll-reminder" aria-hidden="true"><span class="scroll-icon"><svg class="swipe-hand" viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="swipe-trail" d="M10 1v2M6.8 2.2l.9 1.5M13.2 2.2l-.9 1.5"/><path class="swipe-finger" d="M8.5 14V6.8a1.5 1.5 0 0 1 3 0v6.1-1.3a1.4 1.4 0 0 1 2.8 0v1.3-.7a1.4 1.4 0 0 1 2.8 0v1.3-.3a1.4 1.4 0 0 1 2.8 0v4.7c0 3.4-1.3 5.3-3 7.1l-.2 2H9.5l-.2-2-4.2-5.1a1.6 1.6 0 0 1 2.4-2.1l1 1.1z"/></svg></span><span class="scroll-copy">Scroll to continue</span><span class="swipe-copy">Swipe to continue</span></div>
       <div class="story-shortcuts">
         <span id="release-cursor"><kbd>Esc</kbd> to regain mouse control</span>
         <button id="skip-essay" type="button" aria-label="Hold Space to skip to playground">
@@ -188,7 +194,7 @@
             <canvas id="hero-surface" aria-hidden="true"></canvas>
             <h1 id="welcome-title"><small>An experiment <em>in</em></small> visualizing color harmony <span><em>in</em> 3D space</span></h1>
             <canvas id="hero-foreground" aria-hidden="true"></canvas>
-            <button type="button" id="welcome-story"><span class="scroll-copy">Scroll to follow the story</span><span class="swipe-copy">Swipe to follow the story</span> <span class="scroll-icon" aria-hidden="true"></span></button>
+            <button type="button" id="welcome-story"><span class="scroll-copy">Scroll to follow the story</span><span class="swipe-copy">Swipe to follow the story</span> <span class="scroll-icon" aria-hidden="true"><svg class="swipe-hand" viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="swipe-trail" d="M10 1v2M6.8 2.2l.9 1.5M13.2 2.2l-.9 1.5"/><path class="swipe-finger" d="M8.5 14V6.8a1.5 1.5 0 0 1 3 0v6.1-1.3a1.4 1.4 0 0 1 2.8 0v1.3-.7a1.4 1.4 0 0 1 2.8 0v1.3-.3a1.4 1.4 0 0 1 2.8 0v4.7c0 3.4-1.3 5.3-3 7.1l-.2 2H9.5l-.2-2-4.2-5.1a1.6 1.6 0 0 1 2.4-2.1l1 1.1z"/></svg></span></button>
           </div>
         </div>
         <section id="begin" data-demonstration><div class="essay-frame"><div>
@@ -280,6 +286,6 @@
       </div>
     </aside>
     <canvas id="story-cursor" hidden aria-hidden="true"></canvas>
-    <script type="module" src="studio.mjs?v=mobile-swipe"></script>
+    <script type="module" src="studio.mjs?v=about-project"></script>
   </body>
 </html>

@@ -22,13 +22,20 @@ function settle() {
 }
 try {
   let doc = await open('?view=home');
+  const homeAbout = doc.querySelector('.about-menu');
+  assert(frame.contentWindow.getComputedStyle(homeAbout).visibility === 'visible', 'About is missing from the opening');
+  homeAbout.querySelector('summary').click();
+  assert(homeAbout.open && homeAbout.querySelector('.about-card p') && homeAbout.querySelector('a').getAttribute('href') === '../../', 'Opening About content is missing');
+  const aboutRect = homeAbout.querySelector('.about-card').getBoundingClientRect();
+  assert(homeAbout.contains(doc.elementFromPoint(aboutRect.left + 20, aboutRect.top + 30)), 'Opening artwork overlaps About');
+  homeAbout.querySelector('summary').click();
   const homeCard = doc.querySelector('#skip-essay').getBoundingClientRect();
   assert(Math.abs(homeCard.left + homeCard.width / 2 - frame.contentWindow.innerWidth / 2) < 1, 'Mobile playground card is not centered');
   if (frame.contentWindow.matchMedia('(hover: none) and (pointer: coarse)').matches) {
     const cue = doc.querySelector('#welcome-story');
     assert(frame.contentWindow.getComputedStyle(cue.querySelector('.swipe-copy')).display !== 'none', 'Touch swipe instruction is hidden');
-    const hand = frame.contentWindow.getComputedStyle(cue.querySelector('.scroll-icon'), '::before');
-    assert(hand.content.includes('☝'), 'Touch swipe indicator is missing');
+    const hand = frame.contentWindow.getComputedStyle(cue.querySelector('.swipe-hand'));
+    assert(hand.display !== 'none' && cue.querySelector('.swipe-finger'), 'Touch swipe indicator is missing');
     assert(hand.animationName === (frame.contentWindow.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : 'story-swipe'), 'Touch swipe animation does not respect motion preferences');
   }
   doc = await open('?view=story#lightness');
@@ -38,9 +45,7 @@ try {
   }
   const style = el => frame.contentWindow.getComputedStyle(el);
   const aboutInStory = doc.querySelector('.about-menu');
-  aboutInStory.querySelector('summary').click();
-  assert(aboutInStory.open && aboutInStory.querySelector('a').getAttribute('href') === '../../', 'About should work in the story');
-  aboutInStory.querySelector('summary').click();
+  assert(style(aboutInStory).visibility === 'hidden', 'About should be hidden during the story');
   const plot = doc.querySelector('#essay-plot');
   assert(style(plot).touchAction.includes('pan-y'), 'Plot blocks vertical swipes');
   assert(style(doc.querySelector('#lightness .essay-frame')).position === 'sticky', 'Caption is outside the native scroll chain');

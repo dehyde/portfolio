@@ -1174,6 +1174,7 @@ function openStoryEntrance() {
     atStory = finished;
     const visible = motion.matches ? Number(finished) : progress;
     root.toggleAttribute('data-welcome', begin);
+    if (!begin) aboutMenu.open = false;
     root.toggleAttribute('data-entry-scroll', !finished);
     welcome.style.visibility = finished ? 'hidden' : '';
     welcome.inert = !begin;

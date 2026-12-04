@@ -1693,19 +1693,27 @@ html[data-guided] .creator-credit, html[data-opening] .creator-credit { display:
   -webkit-tap-highlight-color: transparent;
 }
 .about-menu summary::-webkit-details-marker { display: none; }
-.about-menu summary span {
-  display: grid; place-items: center; width: 17px; height: 17px;
-  border: 1px solid currentColor; border-radius: 50%; font: 600 11px/1 var(--body-font);
-}
 .about-menu summary:hover, .about-menu[open] summary { background: #ffffff0c; color: white; }
 .about-menu summary:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 .about-card {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 10;
-  width: max-content; max-width: calc(100vw - 32px); padding: 14px 16px;
-  border: 1px solid #ffffff25; border-radius: 8px; background: #292929;
-  box-shadow: 0 6px 24px #0006; color: #c6c6c6; font: 12px/1.5 var(--body-font);
+  width: min(320px, calc(100vw - 32px)); padding: 20px;
+  border: 1px solid #ffffff25; border-radius: 10px; background: #292929;
+  box-shadow: 0 8px 28px #0006; color: #c6c6c6;
+  font: 13px/1.55 var(--body-font);
 }
+.about-card h2 { margin: 0; color: #f1efed; font: 400 22px/1.2 var(--heading-font); }
+.about-card p { margin: 10px 0 0; }
+.about-credit { margin-top: 16px; padding-top: 12px; border-top: 1px solid #ffffff20; }
 .about-card a { color: #f1f1f1; text-underline-offset: 3px; }
+html[data-guided]:has(.about-menu[open]) .essay-interaction-layer { z-index: 8; }
+html[data-guided]:has(.about-menu[open]) .top { z-index: 9; }
+html[data-guided]:not([data-welcome]) .about-menu { opacity: 0; visibility: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .about-menu { transition: opacity 180ms ease, visibility 0s linear 180ms; }
+  .about-menu[open] .about-card { animation: about-arrive 180ms ease-out; }
+  @keyframes about-arrive { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+}
 html[data-guided] .about-menu { margin-left: auto; }
 @media (max-width: 620px) {
   .about-menu { margin-left: 0; }
