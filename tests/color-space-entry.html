@@ -93,6 +93,10 @@ frame.addEventListener('load', async () => {
         label.textContent === 'Open the playground', 'The button should shrink around its bottom-right corner');
       await new Promise(resolve => win.setTimeout(resolve, 160));
       assert(heroPath.toDataURL() === staged, 'Hero advanced after scrolling stopped');
+      scroll.scrollTop = distance - 1;
+      await ready();
+      assert(win.getComputedStyle(heroPath).visibility === 'hidden' && !doc.querySelector('#begin').inert,
+        'The folded blue endpoint must leave when the first chapter starts, even one pixel short');
       scroll.scrollTop = distance * .84;
       await ready();
       assert(Math.abs(skip.getBoundingClientRect().right - corner.right) < 1, 'Shortcut should stay anchored');

@@ -20,7 +20,7 @@ import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camer
 import { drawPlot, guideAt } from './plot.mjs?v=chapters';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { mobileLayout, reveal, startEssay } from './story.mjs?v=chapters';
+import { mobileLayout, reachedChapter, reveal, startEssay } from './story.mjs?v=fixed-view';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
@@ -1255,9 +1255,11 @@ function openStoryEntrance() {
 
   function drawEntrance() {
     pendingEntry = 0;
-    const progress = clamp(scroll.scrollTop / Math.max(1, entrance.offsetHeight));
+    const top = scroll.scrollTop;
+    const firstChapter = chapters[0].offsetTop;
+    const finished = reachedChapter(top, firstChapter);
+    const progress = finished ? 1 : clamp(top / Math.max(1, firstChapter));
     const begin = progress === 0;
-    const finished = progress === 1;
     if (finished && atStory) return;
     atStory = finished;
     const visible = motion.matches ? Number(finished) : progress;

@@ -12,6 +12,12 @@ export const mobileLayout = matchMedia('(max-width: 760px), (hover: none) and (p
 const touchInput = matchMedia('(hover: none) and (pointer: coarse)');
 let storyCursor;
 
+// Scroll snapping can settle a pixel short of the measured chapter offset.
+// The folded hero point and the named-color animation must hand off together.
+export function reachedChapter(scrollTop, chapterTop) {
+  return scrollTop + 1 >= chapterTop;
+}
+
 export function reveal(t, start, end) {
   const u = clamp((t - start) / (end - start));
   return u * u * (3 - 2 * u);
@@ -234,7 +240,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     const top = scroll.scrollTop;
     if (top === previousProgress) return;
     previousProgress = top;
-    const nextIndex = chapters.findIndex(chapter => chapter.offsetTop > top + 1);
+    const nextIndex = chapters.findIndex(chapter => !reachedChapter(top, chapter.offsetTop));
     let index = nextIndex < 0 ? chapters.length - 1 : Math.max(0, nextIndex - 1);
     const section = chapters[index];
     const local = Math.max(0, top - section.offsetTop);
@@ -248,7 +254,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     if (touchStory) {
       const fraction = clamp((local - readingDistance) / scroll.clientHeight);
       const offset = fraction < .002 ? 0 : fraction > .998 ? 1 : fraction;
-      const target = top < chapters[0].offsetTop - 1 ? -1 : Math.min(chapters.length - 1, index + offset);
+      const target = reachedChapter(top, chapters[0].offsetTop) ? Math.min(chapters.length - 1, index + offset) : -1;
       const paused = document.hidden || dragging || exitFrame ||
         manualChapter === index || (section.id === 'pair' && pairChosen);
       const sample = mobileMotion(target, performance.now(), paused, motion.matches);
@@ -390,12 +396,6 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     const routeBeat = index < routesChapter ? 0 : index === routesChapter ? beat : 1;
     const step = (start, end) => motion.matches ? Number(routeBeat >= end) : reveal(routeBeat, start, end);
     const route = step(.26, .40) + step(.59, .73);
-    // Turn after each path settles, holding the viewpoint during the next bend.
-    const firstTurn = motion.matches ? 0 : step(.045, .235);
-    const secondTurn = motion.matches ? 0 : step(.405, .58);
-    const lastTurn = motion.matches ? 0 : step(.735, .955);
-    const routeYaw = .78 * firstTurn - 1.28 * secondTurn + 1.01 * lastTurn;
-    const routePitch = -.44 * firstTurn + .82 * secondTurn - .61 * lastTurn;
     const controlsVisible = handles > 0;
     if (previousBends[0] !== firstBend || previousBends[1] !== lastBend || previousBends[2] !== controlsVisible || previousBends[3] !== route) {
       const routeTargets = targets.map((target, i) => customHandles.has(i) ? target : routeHandle(pair[i], target, i, route));
@@ -494,8 +494,8 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     view = {
       space: rgbChapter ? 'rgb' : 'hsl', unlock,
       camera: {
-        yaw: lerp(lerp(-1.2, spaces.hsl.camera.yaw, depth) + routeYaw, cubeCamera.yaw, cubeFocus) + yawOffset * depth,
-        pitch: clamp(lerp(lerp(Math.PI/2, spaces.hsl.camera.pitch, depth) - .48 * sideView + routePitch, cubeCamera.pitch, cubeFocus) + pitchOffset * depth, -1.5, Math.PI/2),
+        yaw: lerp(lerp(-1.2, spaces.hsl.camera.yaw, depth), cubeCamera.yaw, cubeFocus) + yawOffset * depth,
+        pitch: clamp(lerp(lerp(Math.PI/2, spaces.hsl.camera.pitch, depth) - .48 * sideView, cubeCamera.pitch, cubeFocus) + pitchOffset * depth, -1.5, Math.PI/2),
         roll: -.17 * sideView,
       },
       zoomFactor: lerp(1.65, 1, depth) * lerp(1, .74, questionFocus) * (mobileLayout.matches ? lerp(1, rgbChapter ? 1.32 : 1.5 + .15 * pairFrame, depth * (1 - unlock)) : 1) *

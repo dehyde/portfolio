@@ -68,9 +68,15 @@ try {
 
     doc = await open('routes');
     const plot = doc.querySelector('#plot');
+    // The endpoints stay projected at the same screen positions while the diamonds move.
+    const positions = () => [...doc.querySelectorAll('#essay-plot span')].map(el => el.style.transform);
+    const initial = positions();
     const first = plot.toDataURL();
     await wait(2500);
     assert(plot.toDataURL() !== first, 'The paths did not play automatically');
+
+    assert(positions().filter(position => initial.includes(position)).length >= 2,
+      'Changing paths moved the projected endpoints');
 
     doc = await open('saturation');
     await wait(1200);

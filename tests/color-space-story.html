@@ -513,13 +513,10 @@ frame.addEventListener('load', async () => {
       assert(segmentHeight > 0, 'The projected lightness axis should remain visible');
       return segmentHeight * 24;
     }
-    for (const [start, end] of [[.04, .24], [.404, .585], [.732, .96]]) {
-      const height = await axisHeight(start), curve = values().join();
-      const shift = Math.abs(await axisHeight(end) - height);
-      assert(reduced ? shift < 1 : shift > 15, 'Each settled curve should tilt only with motion enabled');
-      assert(values().join() === curve, 'Orbiting changed the palette');
-      const restored = await axisHeight(start);
-      assert(Math.abs(restored - height) < 1, 'Reverse scrolling missed the earlier elevation at ' + start + ': ' + restored + ' vs ' + height);
+    const fixedHeight = await axisHeight(.04);
+    for (const beat of [.24, .404, .585, .732, .96, .404]) {
+      assert(Math.abs(await axisHeight(beat) - fixedHeight) < 1,
+        'The camera tilted while comparing paths at ' + beat);
     }
     ctx.createLinearGradient = gradient;
     ctx.clearRect = clearAxes;
