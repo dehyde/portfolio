@@ -633,7 +633,7 @@ html[data-story-third] #swatches::after {
     position: absolute;
     left: 18px;
     right: auto;
-    bottom: calc(clamp(24px, 5vh, 54px) + env(safe-area-inset-bottom));
+    bottom: calc(var(--story-footer) + 7px);
     margin: 0;
   }
 }
@@ -650,11 +650,12 @@ html[data-story-third] #swatches::after {
   #essay p { font-size: 13px; line-height: 1.38; margin-top: 7px; }
   #essay .essay-frame a, #essay .finish-action { margin-top: 10px; }
   #essay .pair-studies { width: min(40vw, 74vh); margin-top: 9px; }
+  #hypothesis .essay-frame { padding-bottom: 108px; }
   #hypothesis .essay-frame h2 { font-size: clamp(24px, 4vw, 38px); }
   #welcome-title { font-size: min(5vw, 9vh); max-width: 18ch; }
   #welcome-story { left: 16px; bottom: 6px; }
   #essay .story-shortcuts { left: auto; right: max(18px, env(safe-area-inset-right)); bottom: 6px; transform: none; }
-  html[data-guided] #story-scroll-reminder { bottom: 6px; }
+  html[data-guided] #story-scroll-reminder { bottom: 20px; }
   html[data-guided] main #plot, html[data-guided][data-story-rgb-chapter] main #plot {
     left: 47%;
     width: 52%;
@@ -662,7 +663,7 @@ html[data-story-third] #swatches::after {
     height: calc(100% - 146px + 98px * var(--studio-reveal, 0));
   }
   html[data-guided] .story-touch-controls .palette {
-    left: 73%; width: 46%; bottom: 46px;
+    left: 73%; width: 46%; bottom: 70px;
   }
   html[data-guided]:not([data-story-exit]) .story-touch-controls .palette-controls { display: none; }
   html[data-story-exit] .story-touch-controls .palette {
@@ -676,6 +677,20 @@ html[data-story-third] #swatches::after {
 }
 
 @media (hover: none) and (pointer: coarse) and (orientation: portrait) and (max-width: 760px) {
+  /* Keep both labels on one baseline. Reserve the full upward swipe above
+     that baseline, including on the shorter color-pair chapter. */
+  html[data-guided] {
+    --footer-inset: clamp(2px, calc(4dvh - 21px), 16px);
+    --story-footer: calc(var(--footer-inset) + env(safe-area-inset-bottom));
+  }
+  #essay .story-shortcuts {
+    bottom: calc(var(--story-footer) + (clamp(24px, 5vh, 54px) - var(--footer-inset)) * (1 - var(--shortcut, 1)));
+  }
+  html[data-guided] #story-scroll-reminder { bottom: calc(var(--story-footer) + 14px); }
+  html[data-guided]:not([data-story-exit]) .story-touch-controls .palette {
+    /* 14px baseline offset + 30px icon + 7px travel + 28px clearance. */
+    bottom: calc(var(--story-footer) + 79px);
+  }
   /* Reclaim the invisible count row while the story only shows swatches. */
   html[data-guided]:not([data-story-exit]) .story-touch-controls .palette-controls { display: none; }
 }

@@ -338,12 +338,17 @@ try {
     for (const [width, height] of [[320, 568], [390, 844]]) {
       frame.width = width;
       frame.height = height;
-      doc = await open('?view=story#values');
+      doc = await open('?view=story#rgb-pair');
       const button = doc.querySelector('#skip-essay');
       const cue = doc.querySelector('#story-scroll-reminder .swipe-copy').getBoundingClientRect();
       const label = button.querySelector('.play-label').getBoundingClientRect();
       assert(Math.abs((cue.top + cue.bottom - label.top - label.bottom) / 2) < 2 && cue.right < label.left,
         'Mobile story cues should share a baseline without overlapping');
+      const swatchBottom = doc.querySelector('#swatches').getBoundingClientRect().bottom;
+      const handTop = doc.querySelector('#story-scroll-reminder .scroll-icon').getBoundingClientRect().top - 7;
+      assert(handTop - swatchBottom >= 27 && label.top - swatchBottom >= 27,
+        'The palette should clear both the raised hand and the playground label');
+      assert(button.getBoundingClientRect().bottom <= height, 'The playground shortcut should stay on screen');
       assert(button.getAttribute('aria-label') === 'Open the playground', 'Mobile shortcut should describe a tap');
       button.dispatchEvent(new frame.contentWindow.PointerEvent('pointerdown', {pointerId: 9, pointerType: 'touch', button: 0, bubbles: true}));
       assert(!button.hasAttribute('data-holding'), 'Mobile shortcut should not start a hold');
