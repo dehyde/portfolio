@@ -33,15 +33,50 @@ const orbitHint = byId('orbit-hint');
 const hintBar = document.querySelector('.stage-foot');
 const paletteActions = document.querySelector('.palette-actions');
 const aboutMenu = document.querySelector('.about-menu');
-document.addEventListener('pointerdown', event => {
-  if (aboutMenu.open && !aboutMenu.contains(event.target)) aboutMenu.open = false;
+const aboutSummary = aboutMenu.querySelector('summary');
+const aboutCard = aboutMenu.querySelector('.about-card');
+let aboutCloseTimer;
+function closeAbout(immediate = false) {
+  if (!aboutMenu.open || aboutMenu.hasAttribute('data-closing')) return;
+  if (immediate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    aboutMenu.open = false;
+    return;
+  }
+  aboutMenu.dataset.closing = '';
+  aboutCard.inert = true;
+  aboutSummary.setAttribute('aria-expanded', 'false');
+  aboutCloseTimer = setTimeout(() => {
+    aboutMenu.open = false;
+    delete aboutMenu.dataset.closing;
+    aboutCard.inert = false;
+    aboutSummary.removeAttribute('aria-expanded');
+  }, 160);
+}
+aboutSummary.addEventListener('click', event => {
+  event.preventDefault();
+  if (aboutMenu.hasAttribute('data-closing')) {
+    clearTimeout(aboutCloseTimer);
+    delete aboutMenu.dataset.closing;
+    aboutCard.inert = false;
+    aboutSummary.removeAttribute('aria-expanded');
+    return;
+  }
+  if (aboutMenu.open) return closeAbout();
+  document.querySelectorAll('details[name="palette-menu"][open]').forEach(menu => { menu.open = false; });
+  aboutMenu.open = true;
 });
+document.addEventListener('pointerdown', event => {
+  if (aboutMenu.open && !aboutMenu.contains(event.target)) closeAbout();
+});
+document.addEventListener('toggle', event => {
+  if (event.target.matches?.('details[name="palette-menu"]') && event.target.open) closeAbout();
+}, true);
 aboutMenu.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || !aboutMenu.open) return;
   event.preventDefault();
   event.stopPropagation();
-  aboutMenu.open = false;
-  aboutMenu.querySelector('summary').focus({ preventScroll: true });
+  closeAbout();
+  aboutSummary.focus({ preventScroll: true });
 });
 const cloudMenu = byId('point-cloud');
 const defaultCamera = { ...homeCamera(), zoom: 0.85 };
@@ -1178,7 +1213,7 @@ function openStoryEntrance() {
     atStory = finished;
     const visible = motion.matches ? Number(finished) : progress;
     root.toggleAttribute('data-welcome', begin);
-    if (!begin) aboutMenu.open = false;
+    if (!begin) closeAbout(true);
     root.toggleAttribute('data-entry-scroll', !finished);
     welcome.style.visibility = finished ? 'hidden' : '';
     welcome.inert = !begin;

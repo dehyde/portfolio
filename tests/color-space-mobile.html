@@ -25,10 +25,17 @@ try {
   const homeAbout = doc.querySelector('.about-menu');
   assert(frame.contentWindow.getComputedStyle(homeAbout).visibility === 'visible', 'About is missing from the opening');
   homeAbout.querySelector('summary').click();
+  await settle();
   assert(homeAbout.open && homeAbout.querySelector('.about-card p') && homeAbout.querySelector('a').getAttribute('href') === '../../', 'Opening About content is missing');
   const aboutRect = homeAbout.querySelector('.about-card').getBoundingClientRect();
   assert(homeAbout.contains(doc.elementFromPoint(aboutRect.left + 20, aboutRect.top + 30)), 'Opening artwork overlaps About');
   homeAbout.querySelector('summary').click();
+  if (!frame.contentWindow.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    assert(homeAbout.hasAttribute('data-closing') && homeAbout.querySelector('.about-card').inert,
+      'About should remain visible but inactive during its exit');
+    await new Promise(resolve => setTimeout(resolve, 220));
+  }
+  assert(!homeAbout.open, 'About did not finish closing');
   const homeCard = doc.querySelector('#skip-essay').getBoundingClientRect();
   assert(Math.abs(homeCard.left + homeCard.width / 2 - frame.contentWindow.innerWidth / 2) < 1, 'Mobile playground card is not centered');
   const cueRect = doc.querySelector('#welcome-story').getBoundingClientRect();

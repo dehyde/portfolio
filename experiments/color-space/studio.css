@@ -1729,3 +1729,16 @@ html[data-guided] .about-menu { margin-left: auto; }
 }
 html[data-guided] #story-silhouette { display: block; }
 html[data-guided] #plot { z-index: 2; }
+
+
+html[data-welcome] .top { z-index: 9; }
+@media (prefers-reduced-motion: no-preference) {
+  .about-menu[data-closing] .about-card {
+    animation: about-leave 160ms ease-in both;
+    pointer-events: none;
+  }
+  @keyframes about-leave {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-5px); }
+  }
+}
