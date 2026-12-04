@@ -37,6 +37,20 @@ try {
     const hand = frame.contentWindow.getComputedStyle(cue.querySelector('.swipe-hand'));
     assert(hand.display !== 'none' && cue.querySelector('.swipe-finger'), 'Touch swipe indicator is missing');
     assert(hand.animationName === (frame.contentWindow.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : 'story-swipe'), 'Touch swipe animation does not respect motion preferences');
+    const finger = cue.querySelector('.swipe-hand');
+    assert(hand.transformOrigin === '13px 27px', 'Swipe must pivot at the wrist');
+    const gesture = finger.getAnimations()[0];
+    if (gesture) {
+      gesture.pause();
+      const sample = fraction => {
+        gesture.currentTime = gesture.effect.getTiming().duration * fraction;
+        return new DOMMatrix(hand.transform);
+      };
+      const rest = sample(0), push = sample(.48), hold = sample(.58), back = sample(.96);
+      assert(rest.b < push.b && push.b < 0 && push.f < rest.f, 'Wrist should rise and turn toward upright');
+      assert(push.toString() === hold.toString() && back.toString() === rest.toString(), 'Swipe must hold at the top and return');
+      gesture.play();
+    }
   }
   doc = await open('?view=story#lightness');
   const scroll = doc.querySelector('#essay-scroll');
@@ -48,11 +62,27 @@ try {
   assert(style(aboutInStory).visibility === 'hidden', 'About should be hidden during the story');
   const plot = doc.querySelector('#essay-plot');
   assert(style(plot).touchAction.includes('pan-y'), 'Plot blocks vertical swipes');
-  assert(style(doc.querySelector('#lightness .essay-frame')).position === 'sticky', 'Caption is outside the native scroll chain');
   const chapter = doc.querySelector('#lightness');
   scroll.scrollTop = chapter.offsetTop + chapter.offsetHeight * .3;
   await settle();
   await settle();
+  const title = chapter.querySelector('h2');
+  const stop = title.getBoundingClientRect().top;
+  const end = chapter.offsetTop + chapter.offsetHeight - scroll.clientHeight;
+  scroll.scrollTop = end + scroll.clientHeight * .35;
+  await settle();
+  const approaching = title.getBoundingClientRect().top;
+  assert(approaching < stop, 'Reverse scroll must approach the reading stop from above');
+  scroll.scrollTop = end - 10;
+  const immediate = title.getBoundingClientRect().top;
+  assert(immediate >= approaching - 1 && immediate <= stop + 1, 'Reverse scroll overshot the reading stop before paint');
+  await settle();
+  assert(Math.abs(title.getBoundingClientRect().top - stop) < 1, 'Reverse scroll missed the reading stop');
+  scroll.scrollTop = chapter.offsetTop + chapter.offsetHeight * .3;
+  await settle();
+  await settle();
+  const hit = doc.elementFromPoint(36, stop + 10);
+  assert(scroll.contains(hit) && !hit.closest('.essay-frame'), 'Caption intercepts native swipes');
   const storyPlot = doc.querySelector('#plot');
   const pixels = storyPlot.getContext('2d').getImageData(0, 0, storyPlot.width, storyPlot.height).data;
   let left = storyPlot.width, right = 0;
@@ -92,6 +122,8 @@ try {
   assert(doc.documentElement.hasAttribute('data-story-rgb-chapter'), 'RGB story chapter was not recognized');
   assert(doc.querySelector('#plot').getBoundingClientRect().top >= 59, 'RGB visualization is hidden under the mobile header');
   doc = await open('');
+  const page = doc.scrollingElement;
+  assert(page.scrollHeight <= page.clientHeight && page.scrollWidth <= page.clientWidth, 'Playground extends beyond the viewport');
   const top = doc.querySelector('.top');
   const brand = doc.querySelector('.brand').getBoundingClientRect();
   const share = doc.querySelector('.palette-actions > details').getBoundingClientRect();
@@ -169,6 +201,12 @@ try {
   frame.width = 390;
   await settle();
   assert(doc.querySelector('#space-title').textContent === 'Lab', 'Returning to mobile lost the drawing basis');
+  frame.width = 844;
+  frame.height = 390;
+  await settle();
+  await settle();
+  assert(page.scrollHeight <= page.clientHeight, 'Short playground scrolls below the viewport');
+  assert(buttons[2].getBoundingClientRect().bottom <= page.clientHeight, 'Last space is outside the viewport');
   result.textContent = 'PASS: mobile scrolling, coupled segments, stable endpoints and desktop independence.';
 } catch (error) {
   result.textContent = 'FAIL: ' + error.message;

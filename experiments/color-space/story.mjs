@@ -251,8 +251,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       const u = Math.min(1, Math.abs(distance) / band);
       // Drive the whole caption from one position, including the pinned interval.
       const travel = motion.matches ? distance : distance * u * u * (3 - 2 * u);
-      // Mobile captions follow native sticky scrolling. Apply only the easing offset.
-      const y = mobileLayout.matches ? travel - distance : clamp(travel, -height, height);
+      const y = clamp(travel, -height, height);
       const placement = '0 ' + y + 'px';
       if (frame.style.translate !== placement) frame.style.translate = placement;
     }

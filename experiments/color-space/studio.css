@@ -1408,7 +1408,7 @@ button.swatch:is(:hover, :focus-visible)::after { opacity: 1; }
 .history[hidden] { display: none; }
 .stage-head { display: none; }
 .linked {
-  top: 132px;
+  top: clamp(80px, calc(100dvh - 388px), 132px);
   left: 28px;
   right: auto;
   width: 220px;
@@ -1417,7 +1417,7 @@ button.swatch:is(:hover, :focus-visible)::after { opacity: 1; }
   flex-direction: column;
   gap: 8px;
 }
-.space-row { display: flex; align-items: center; gap: 8px; height: 120px; }
+.space-row { display: flex; align-items: center; gap: 8px; height: clamp(44px, calc((100dvh - 108px) / 3), 120px); }
 .draw-choice { position: relative; flex: none; display: grid; place-items: center; width: 30px; height: 40px; cursor: pointer; }
 .curve-icon {
   display: grid; place-items: center; width: 28px; height: 28px;
@@ -1469,6 +1469,7 @@ button.swatch:is(:hover, :focus-visible)::after { opacity: 1; }
   right: 0;
   width: 130px;
   height: 110px;
+  max-height: 100%;
 }
 .mini-dimensions { display: none; }
 .space-row.is-active .mini-dimensions {
@@ -1644,14 +1645,6 @@ button.swatch:is(:hover, :focus-visible)::after { opacity: 1; }
 #notifications:has(#notice .notice-countdown) #drawing-note .notice-countdown { left: 50%; }
 .palette-actions button[hidden] { display: none; }
 #notifications #notice:has(.notice-countdown) { pointer-events: auto; }
-.creator-credit { position: fixed; z-index: 4; left: 28px; bottom: max(14px, env(safe-area-inset-bottom)); color: #a2a2a2; font: 11px/1.5 var(--body-font); }
-.creator-credit a { color: #c2c2c2; text-underline-offset: 3px; }
-html[data-guided] .creator-credit, html[data-opening] .creator-credit { display: none; }
-@media (max-width: 760px) {
-  .creator-credit { position: relative; left: auto; bottom: auto; padding: 7px 16px; }
-  body:has(.creator-credit) { display: flex; flex-direction: column; }
-  .creator-credit { order: 1; }
-}
 
 .palette-copy { position: relative; margin-left: auto; opacity: 0; transition: opacity 160ms ease; }
 .palette-copy summary { display: flex; align-items: center; gap: 5px; padding: 3px 0 3px 8px; color: #c3c3c3; }

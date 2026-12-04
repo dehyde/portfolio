@@ -9,7 +9,8 @@ frame.addEventListener('load', async () => {
   const doc=frame.contentDocument, win=frame.contentWindow;
   try {
     if (doc.querySelector('.brand').textContent.trim() !== 'Color Coordinates') throw Error('Unexpected project name');
-    const credit = doc.querySelector('.creator-credit');
+    if (doc.querySelector('.creator-credit')) throw Error('Duplicate creator footer');
+    const credit = doc.querySelector('.about-menu .about-credit');
     const author = credit.querySelector('a');
     if (credit.textContent.trim() !== 'Created by Tom Bar-Gal Arbiv' ||
         author.textContent !== 'Tom Bar-Gal Arbiv' || author.href !== new URL('../../', doc.baseURI).href)
