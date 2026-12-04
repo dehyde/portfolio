@@ -2,7 +2,7 @@
 // remain entirely scroll-driven. Keep this state separate from desktop motion.
 export function createMobileStoryMotion(schedule, signal) {
   let active, beat = 0, direction = 1, lastTime, timer;
-  const durations = { begin: 12000, pair: 17000, routes: 15000 };
+  const durations = { begin: 6000, pair: 8500, routes: 7500 };
 
   function stop() {
     clearTimeout(timer);

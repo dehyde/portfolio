@@ -20,7 +20,7 @@ import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camer
 import { drawPlot, guideAt } from './plot.mjs?v=mobile-contour';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { mobileLayout, reveal, startEssay } from './story.mjs?v=mobile-examples';
+import { mobileLayout, reveal, startEssay } from './story.mjs?v=faster-examples';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
