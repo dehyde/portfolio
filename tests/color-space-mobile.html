@@ -120,8 +120,12 @@ try {
     const rect = doc.querySelector('#plot').getBoundingClientRect();
     return [rect.top, rect.height, doc.querySelector('.palette').getBoundingClientRect().top];
   };
-  const beforeBoundary = await framing(boundary - 1);
-  const afterBoundary = await framing(boundary + 1);
+  const beforePair = await framing(pairChapter.offsetTop - 3);
+  const afterPair = await framing(pairChapter.offsetTop + 3);
+  assert(beforePair.every((value, i) => Math.abs(value - afterPair[i]) < 2),
+    'Pair visualization or palette jumps on entry');
+  const beforeBoundary = await framing(boundary - 3);
+  const afterBoundary = await framing(boundary + 3);
   assert(beforeBoundary.every((value, i) => Math.abs(value - afterBoundary[i]) < 2),
     'Pair visualization or palette jumps at the next chapter');
 
@@ -134,6 +138,15 @@ try {
   await settle();
   assert(doc.querySelector('.pair-studies').getBoundingClientRect().bottom <= doc.querySelector('.palette').getBoundingClientRect().top,
     'Compact pair examples overlap the palette');
+  const compactStartBefore = await framing(pairChapter.offsetTop - 3);
+  const compactStartAfter = await framing(pairChapter.offsetTop + 3);
+  assert(compactStartBefore.every((value, i) => Math.abs(value - compactStartAfter[i]) < 2),
+    'Compact pair visualization or palette jumps on entry');
+  const compactBoundary = pairChapter.offsetTop + pairChapter.offsetHeight;
+  const compactBefore = await framing(compactBoundary - 3);
+  const compactAfter = await framing(compactBoundary + 3);
+  assert(compactBefore.every((value, i) => Math.abs(value - compactAfter[i]) < 2),
+    'Compact pair visualization or palette jumps at the next chapter');
   frame.width = 390;
   frame.height = 844;
   await settle();
