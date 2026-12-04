@@ -62,6 +62,8 @@ try {
     await wait(500);
     assert(Math.abs(scroll.scrollTop - boundary) < 2, 'Swipe should advance exactly one chapter');
     assert(frame.contentWindow.getComputedStyle(scroll).scrollSnapType === 'y mandatory', 'Snap was not restored');
+    // The caption has settled, but the visualization still has time to arrive.
+    await wait(650);
     assert(colors().join().toUpperCase() === '#947A84,#CEAC99', 'The third example needs the close pair');
     scroll.scrollTop = doc.querySelector('#linear').offsetTop;
     await wait(600);

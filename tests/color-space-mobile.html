@@ -131,7 +131,7 @@ try {
   scroll.scrollTop = pairChapter.offsetTop + pairChapter.offsetHeight * .25;
   await settle();
   await settle();
-  if (touchStory) await new Promise(resolve => setTimeout(resolve, 800));
+  if (touchStory) await new Promise(resolve => setTimeout(resolve, 1100));
   const pairPlot = doc.querySelector('#plot').getBoundingClientRect();
   const shadowCanvas = doc.querySelector('#story-silhouette');
   const shadowBounds = shadowCanvas.getBoundingClientRect();
@@ -156,7 +156,7 @@ try {
     scroll.scrollTop = position;
     await settle();
     await settle();
-    if (touchStory) await new Promise(resolve => setTimeout(resolve, 600));
+    if (touchStory) await new Promise(resolve => setTimeout(resolve, 1100));
     const rect = doc.querySelector('#plot').getBoundingClientRect();
     return [rect.top, rect.height, doc.querySelector('.palette').getBoundingClientRect().top];
   };
