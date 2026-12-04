@@ -75,7 +75,7 @@ html[data-guided] .palette :is(.section-head, .weight-control) { display: none; 
   visibility: hidden;
   transition: opacity 160ms ease, visibility 0s linear 160ms;
 }
-html[data-story-cursor] #release-cursor {
+html[data-story-demo] #release-cursor {
   opacity: 1;
   visibility: visible;
   transition-delay: 0s;

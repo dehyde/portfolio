@@ -2,7 +2,7 @@
 import { channelGuides, channelTrack, clamp, editableColor, fromHex, hex, isEditablePosition, lerp, positionOf, spaces, trackValueAt } from './model.mjs?v=no-hue-badge';
 import { guideAt } from './plot.mjs?v=anchored-names';
 import { homeCamera, moveProjectedPoint, setEndpointSlice } from './camera.mjs?v=curve-routes';
-import { createStoryCursor } from './story-cursor.mjs?v=chapter-cursor';
+import { createStoryCursor } from './story-cursor.mjs?v=continuous-cursor';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 
 import { bindStoryFinish } from './story-finish.mjs?v=wheel-release';
@@ -90,6 +90,7 @@ function routeHandle(endpoint, original, index, route) {
 
 export function startEssay(controls, present, finish, chapterHash, selectPoint) {
   const cursor = storyCursor ??= createStoryCursor();
+  cursor.start();
   const panel = document.querySelector('#essay');
   const scroll = document.querySelector('#essay-scroll');
   const skip = document.querySelector('#skip-essay');
@@ -409,7 +410,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
         if (interaction.hasPointerCapture(pointer)) interaction.releasePointerCapture(pointer);
       }
     }
-    if (motion.matches) cursor.release();
+    if (motion.matches && cursor.isDemonstrating()) cursor.follow();
     const touchingPoint = demo && cursor.hasArrived(demo.id);
     const stillAxis = motion.matches && !manual && ['saturation', 'lightness'].includes(chapter.id)
       ? move.axis : null;
@@ -455,7 +456,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   function takeControl() {
     manualChapter = previousChapter;
     lastDragFrame = undefined;
-    cursor.release();
+    cursor.follow();
   }
 
   function setPairColor(index, rgb) {
@@ -800,14 +801,14 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     if (!events.signal.aborted) sizeTextFrames();
   });
   window.addEventListener('pointerdown', event => {
-    if (event.pointerType !== 'mouse' || !root.hasAttribute('data-story-cursor')) return;
+    if (event.pointerType !== 'mouse' || !cursor.isDemonstrating()) return;
     takeControl();
     redraw();
   }, { ...options, capture: true });
   window.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       cancelSkip();
-      if (root.hasAttribute('data-story-cursor')) {
+      if (cursor.isDemonstrating()) {
         event.preventDefault();
         takeControl();
         redraw();

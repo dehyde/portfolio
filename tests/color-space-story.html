@@ -218,17 +218,9 @@ frame.addEventListener('load', async () => {
         return stroke.apply(this, args);
       };
       pointer(76, 96);
-      const hidden = new Promise(resolve => {
-        const observer = new win.MutationObserver(() => {
-          if (demoArrow.hidden) return;
-          observer.disconnect();
-          resolve(hotspot());
-        });
-        observer.observe(demoArrow, { attributeFilter: ['hidden'] });
-      });
+      assert(!demoArrow.hidden && hotspot().join() === '76,96', 'Custom cursor did not follow the pointer');
       scroll.scrollTop = chapterPosition('hue', .17);
-      const startingPoint = await hidden;
-      assert(startingPoint.join() === '76,96', 'Demo cursor did not start at the system pointer');
+      await ready();
       assert(win.getComputedStyle(scroll).cursor === 'none', 'System pointer was visible during the demo');
       for (let i = 0; !hueHandle && i < 60; i++) await ready();
       assert(hueHandle, 'The hue handle was hidden before the demo grabbed it');
@@ -250,8 +242,8 @@ frame.addEventListener('load', async () => {
       assert(Math.abs(caption.getBoundingClientRect().top - readingPosition) < 1, 'Caption left before the demonstration finished');
       await visit('third');
       assert(!demoArrow.hidden, 'Demo cursor skipped the return animation');
-      for (let i = 0; !demoArrow.hidden && i < 30; i++) await ready();
-      assert(demoArrow.hidden && hotspot().join() === '218,252', 'Demo cursor did not return to the current system pointer');
+      for (let i = 0; doc.documentElement.hasAttribute('data-story-demo') && i < 30; i++) await ready();
+      assert(!demoArrow.hidden && hotspot().join() === '218,252', 'Custom cursor did not return to the current pointer');
       const near = Math.round(scroll.clientHeight * .28);
       for (const [boundary, direction] of [[chapterPosition('hue'), -1], [chapterPosition('hue', 1), 1]]) {
         scroll.scrollTop = boundary + direction * near;
@@ -279,8 +271,7 @@ frame.addEventListener('load', async () => {
     await ready();
     await ready();
     assert(plot.toDataURL() !== beforeMove, 'Moving a point did not redraw the disk');
-    for (let i = 0; !demoArrow.hidden && i < 30; i++) await ready();
-    assert(win.getComputedStyle(interaction).cursor !== 'none', 'System pointer stayed hidden after taking control');
+    assert(!doc.documentElement.hasAttribute('data-story-demo'), 'Demonstration continued after taking control');
     await visit('lightness');
     if (!reduced) {
       const { fillText, clearRect, stroke } = ctx;
@@ -322,7 +313,7 @@ frame.addEventListener('load', async () => {
       pointer(116, 142);
       assert(!demoArrow.hidden && hotspot().join() === '116,142', 'Cursor reused stale coordinates after blur');
       win.dispatchEvent(new win.PointerEvent('pointerdown', {pointerType: 'mouse', bubbles: true, clientX: 116, clientY: 142}));
-      assert(demoArrow.hidden && win.getComputedStyle(scroll).cursor !== 'none', 'Clicking outside the plot did not restore mouse control');
+      assert(!demoArrow.hidden && !doc.documentElement.hasAttribute('data-story-demo'), 'Clicking did not return control to the custom cursor');
       await visit('hue', .55);
       await visit('lightness', .55);
       for (let i = 0; demoArrow.hidden && i < 30; i++) await ready();
@@ -334,10 +325,10 @@ frame.addEventListener('load', async () => {
         escHint.getBoundingClientRect().bottom < skip.querySelector('.play-label').getBoundingClientRect().top,
         'Esc hint must appear above the Space shortcut while the guide controls the pointer');
       win.dispatchEvent(new win.KeyboardEvent('keydown', {key: 'Escape', cancelable: true}));
-      assert(demoArrow.hidden && win.getComputedStyle(scroll).cursor !== 'none', 'Esc did not immediately return the real pointer');
+      assert(!demoArrow.hidden && !doc.documentElement.hasAttribute('data-story-demo'), 'Esc did not immediately return cursor control');
       await visit('lightness', .55);
       for (let i = 0; Number(win.getComputedStyle(escHint).opacity) > 0 && i < 30; i++) await ready();
-      assert(demoArrow.hidden && Number(win.getComputedStyle(escHint).opacity) === 0,
+      assert(!doc.documentElement.hasAttribute('data-story-demo') && Number(win.getComputedStyle(escHint).opacity) === 0,
         'Esc must dismiss the hint and retain control for this chapter');
       await visit('lightness');
     }
@@ -411,16 +402,16 @@ frame.addEventListener('load', async () => {
     }));
     send('pointerdown', x, y);
     assert(win.getComputedStyle(interaction).outlineStyle === 'none', 'Pointer focus outlined the plot rectangle');
-    assert(win.getComputedStyle(interaction).cursor === 'move', 'A free drag did not show the four-way cursor');
+    assert(interaction.style.getPropertyValue('--plot-cursor') === 'move', 'A free drag did not show the four-way cursor');
     send('pointerup', x, y);
     for (let i = 0; !lightness && i < 20; i++) await ready();
     assert(lightness, 'Selecting a point did not show a lightness handle');
     pressedSize = false;
     const guide = lightness;
     send('pointermove', guide.x, guide.y);
-    assert(win.getComputedStyle(interaction).cursor === 'ns-resize', 'Hovering lightness did not show a vertical arrow');
+    assert(interaction.style.getPropertyValue('--plot-cursor') === 'ns-resize', 'Hovering lightness did not show a vertical arrow');
     send('pointerdown', guide.x, guide.y);
-    assert(win.getComputedStyle(interaction).cursor === 'ns-resize', 'The vertical arrow changed when the rail was grabbed');
+    assert(interaction.style.getPropertyValue('--plot-cursor') === 'ns-resize', 'The vertical arrow changed when the rail was grabbed');
     for (let i = 0; !pressedSize && i < 20; i++) await ready();
     assert(pressedSize, 'Holding the lightness handle did not enlarge the endpoint');
     const [px, py] = view.project(spaces.hsl.position([coords[0], coords[1], 70]));

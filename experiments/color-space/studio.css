@@ -1660,3 +1660,22 @@ html[data-guided] .creator-credit, html[data-opening] .creator-credit { display:
 .palette:is(:hover, :focus-within) .palette-copy, .palette-copy[open] { opacity: 1; }
 @media (hover: none) { .palette-copy { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .palette-copy { transition: none; } }
+
+/* Keep the mobile header, space selection and palette in distinct bands. */
+@media (max-width: 620px) {
+  html:not([data-guided]) .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 38px 34px;
+    align-items: center;
+    column-gap: 8px;
+    padding: 5px 16px;
+  }
+  html:not([data-guided]) .brand { font-size: clamp(14px, 4.6vw, 18px); gap: 8px; letter-spacing: -.7px; white-space: nowrap; }
+  html:not([data-guided]) .mark { width: 28px; height: 28px; }
+  html:not([data-guided]) #start-story { justify-self: end; }
+  html:not([data-guided]) .palette-actions { grid-column: 1 / -1; justify-self: end; }
+  html:not([data-guided]) .stage-foot { top: 90px; font-size: 10px; gap: 18px; }
+  html:not([data-guided]) .linked { top: 116px; }
+  html:not([data-guided]) #notifications { top: 176px; }
+}

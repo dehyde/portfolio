@@ -21,6 +21,8 @@ function paintCursor(canvas, shape) {
       'L 6.6 13.5 Q 7.2 14.7 6.1 15 Q 5.3 15.3 4.8 14.2 L 2.95 9.9 ' +
       'L 1 11.6 Q 0 12.3 0 11.2 Z',
     );
+  } else if (shape === 'pointer') {
+    outlinePath = new Path2D('M -2 0 V -7 Q -2 -9 0 -9 Q 2 -9 2 -7 V -2 Q 4 -3 5 -1 Q 7 -2 8 0 V 4 Q 8 8 4 9 H -2 Q -4 7 -6 4 L -8 1 Q -8 -1 -6 -1 L -2 2 Z');
   } else if (shape === 'move') {
     outlinePath = new Path2D(
       'M 0 -8 L 3.4 -4.4 H 1.3 V -1.3 H 4.4 V -3.4 L 8 0 L 4.4 3.4 V 1.3 ' +
@@ -62,6 +64,7 @@ export function createStoryCursor() {
   let refreshAnimation;
   let frame = 0;
   let shape;
+  let enabled = false;
 
   setShape('default');
 
@@ -92,6 +95,7 @@ export function createStoryCursor() {
     cancelAnimationFrame(frame);
     frame = 0;
     position = travel = null;
+    delete root.dataset.storyDemo;
     if (!canvas.hidden) setVisible(false);
   }
 
@@ -111,7 +115,10 @@ export function createStoryCursor() {
     if (t < 1) {
       frame = requestAnimationFrame(animate);
     } else if (travel.returning) {
-      release();
+      travel = null;
+      delete root.dataset.storyDemo;
+      setShape('default');
+      place(mouse);
     } else {
       const onContactChange = target.onContactChange;
       travel = null;
@@ -123,7 +130,9 @@ export function createStoryCursor() {
   function update(next) {
     const previous = target;
     target = next;
-    if (!mouse) return;
+    if (!enabled || !mouse) return;
+    root.toggleAttribute('data-story-demo', Boolean(target || travel));
+    if (!target && !previous && !travel) return;
     if (!position) {
       if (!target) return;
       place(mouse);
@@ -155,9 +164,32 @@ export function createStoryCursor() {
     }
     awaitingReentry = false;
     mouse = [event.clientX, event.clientY];
-    if (!position && target) update(target);
+    if (!enabled) return;
+    if (!position) {
+      place(mouse);
+      setVisible(true);
+      if (target) {
+        const next = target;
+        target = null;
+        update(next);
+      }
+    } else if (!target && !travel) {
+      const element = event.target instanceof Element ? event.target : null;
+      const plot = element?.closest('#essay-plot');
+      const plotShape = plot?.style.getPropertyValue('--plot-cursor');
+      setShape(plotShape && ['move', 'ew-resize', 'ns-resize', 'nesw-resize', 'nwse-resize'].includes(plotShape)
+        ? plotShape : element?.closest('button, a, input, select, summary') ? 'pointer' : 'default');
+      place(mouse);
+    }
   }
 
+  for (const type of ['pointermove', 'pointerdown', 'pointerup']) {
+    window.addEventListener(type, event => {
+      queueMicrotask(() => {
+        if (enabled && mouse && !target && !travel && !canvas.hidden) track(event);
+      });
+    }, { capture: true, passive: true });
+  }
   window.addEventListener('pointermove', track, { capture: true, passive: true });
   window.addEventListener('pointerover', track, { capture: true, passive: true });
   window.addEventListener('pointerdown', track, { capture: true, passive: true });
@@ -175,8 +207,19 @@ export function createStoryCursor() {
   });
 
   return {
+    start() { enabled = true; },
+    follow() {
+      target = null;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      travel = null;
+      delete root.dataset.storyDemo;
+      if (enabled && mouse) { setShape('default'); place(mouse); if (canvas.hidden) setVisible(true); }
+    },
+    isDemonstrating: () => Boolean(target || travel),
     update,
     release() {
+      enabled = false;
       target = null;
       release();
     },
