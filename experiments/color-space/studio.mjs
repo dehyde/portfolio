@@ -17,10 +17,10 @@ import {
   trackValueAt,
 } from './model.mjs?v=no-hue-badge';
 import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camera.mjs?v=curve-routes';
-import { drawPlot, guideAt } from './plot.mjs?v=soft-story-edge';
+import { drawPlot, guideAt } from './plot.mjs?v=silhouette-room';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { mobileLayout, reveal, startEssay } from './story.mjs?v=soft-story-edge';
+import { mobileLayout, reveal, startEssay } from './story.mjs?v=silhouette-room';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
@@ -247,6 +247,7 @@ function paint(timestamp = performance.now()) {
     scene.gridZoom = viewCamera.zoom;
     viewCamera.zoom *= presentation.zoomFactor * lerp(1, mobileCubeScale, presentation.unlock);
     scene.presentation = presentation;
+    if (mobileLayout.matches) scene.storySilhouette = byId('story-silhouette');
     scene.controls = [presentation.marker, ...state.controls.slice(1)];
     scene.path = curveSamples.slice(0, Math.ceil(curveSamples.length * presentation.path));
     scene.samples = presentation.path === 1 ? paletteSamples : [];
@@ -254,6 +255,8 @@ function paint(timestamp = performance.now()) {
     scene.hoverHandle = presentation.hoverHandle;
     scene.hoverAxis = presentation.hoverAxis;
   }
+  const storySilhouette = byId('story-silhouette');
+  if (storySilhouette && !scene.storySilhouette) storySilhouette.getContext('2d').clearRect(0, 0, storySilhouette.width, storySilhouette.height);
   layout = drawPlot(canvas, spaces[state.key], viewCamera, scene);
   if (presentation) {
     story?.positionPlot(layout);

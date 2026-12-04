@@ -101,6 +101,13 @@ try {
   await settle();
   await settle();
   const pairPlot = doc.querySelector('#plot').getBoundingClientRect();
+  const shadowCanvas = doc.querySelector('#story-silhouette');
+  const shadowBounds = shadowCanvas.getBoundingClientRect();
+  const scale = shadowCanvas.width / shadowBounds.width;
+  const shadowY = Math.floor((pairPlot.bottom - shadowBounds.top + 5) * scale);
+  const shadowX = Math.floor((pairPlot.left + pairPlot.width / 2 - shadowBounds.left) * scale);
+  assert(shadowCanvas.height > pairPlot.height * scale && shadowCanvas.getContext('2d').getImageData(shadowX, shadowY, 1, 1).data[3] > 0,
+    'The silhouette blur must extend beyond the model canvas');
   const headerBottom = doc.querySelector('.top').getBoundingClientRect().bottom;
   const captionTop = pairChapter.querySelector('.essay-frame > div').getBoundingClientRect().top;
   const ringCenter = pairPlot.top + pairPlot.height / 2 - 24;

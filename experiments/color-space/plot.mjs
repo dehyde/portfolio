@@ -177,7 +177,7 @@ function meshFootprint(triangles, project) {
   return path;
 }
 
-export function drawSilhouette(ctx, mask, outline, triangles, project, width, height, dpi, zoom, visibility = 1, cutDepth = null, convex = false) {
+export function drawSilhouette(ctx, mask, outline, triangles, project, width, height, dpi, zoom, visibility = 1, cutDepth = null, convex = false, drawShadow = true) {
   const expansion = (64 * zoom) / 0.85;
   const blur = (96 * zoom) / 0.85;
   const padding = expansion + blur * 2;
@@ -226,33 +226,35 @@ export function drawSilhouette(ctx, mask, outline, triangles, project, width, he
   maskContext.fill(path);
   maskContext.stroke(path);
 
-  // Draw only the shadow. The opaque mask sits just beyond the right edge.
-  const offset = width + padding + 1;
-  let shadow = shadowBuffers.get(mask);
-  if (!shadow) {
-    shadow = document.createElement('canvas');
-    shadowBuffers.set(mask, shadow);
-  }
-  const sw = Math.ceil(width * shadowScale), sh = Math.ceil(height * shadowScale);
-  if (shadow.width !== sw) shadow.width = sw;
-  if (shadow.height !== sh) shadow.height = sh;
-  const soft = shadow.getContext('2d');
-  soft.clearRect(0, 0, sw, sh);
-  soft.save();
-  soft.shadowColor = `rgba(0,0,0,${0.46 * visibility})`;
-  soft.shadowBlur = blur * shadowScale;
-  soft.shadowOffsetX = -offset * shadowScale;
-  soft.drawImage(mask, (offset - padding) * shadowScale, -padding * shadowScale);
-  soft.restore();
-  ctx.drawImage(shadow, 0, 0, sw / shadowScale, sh / shadowScale);
+  if (drawShadow) {
+    // Draw only the shadow. The opaque mask sits just beyond the right edge.
+    const offset = width + padding + 1;
+    let shadow = shadowBuffers.get(mask);
+    if (!shadow) {
+      shadow = document.createElement('canvas');
+      shadowBuffers.set(mask, shadow);
+    }
+    const sw = Math.ceil(width * shadowScale), sh = Math.ceil(height * shadowScale);
+    if (shadow.width !== sw) shadow.width = sw;
+    if (shadow.height !== sh) shadow.height = sh;
+    const soft = shadow.getContext('2d');
+    soft.clearRect(0, 0, sw, sh);
+    soft.save();
+    soft.shadowColor = `rgba(0,0,0,${0.46 * visibility})`;
+    soft.shadowBlur = blur * shadowScale;
+    soft.shadowOffsetX = -offset * shadowScale;
+    soft.drawImage(mask, (offset - padding) * shadowScale, -padding * shadowScale);
+    soft.restore();
+    ctx.drawImage(shadow, 0, 0, sw / shadowScale, sh / shadowScale);
 
-  // Dither the shadow's alpha at device-pixel resolution before it meets the background.
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.fillStyle = silhouetteDither(ctx);
-  ctx.fillRect(0, 0, Math.ceil(width * dpi), Math.ceil(height * dpi));
-  ctx.restore();
+    // Dither the shadow's alpha at device-pixel resolution before it meets the background.
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = silhouetteDither(ctx);
+    ctx.fillRect(0, 0, Math.ceil(width * dpi), Math.ceil(height * dpi));
+    ctx.restore();
+  }
 
   if (!outline) return path;
 
@@ -457,6 +459,7 @@ function drawReferenceLayers(canvas, ctx, space, camera, scene, transform, dpi, 
     miniature,
     amount,
     scene.transitionNarrow,
+    Boolean(scene.storySilhouette),
     scene.presentation?.volume,
     scene.presentation?.cubeConstruction?.channels,
   ].join('/');
@@ -524,22 +527,9 @@ function drawReferenceLayers(canvas, ctx, space, camera, scene, transform, dpi, 
           1 - amount,
           cutDepth,
           space === spaces.rgb || space === spaces.hsl,
+          !scene.storySilhouette,
         );
-        // A short story canvas can cut through the silhouette's wide blur.
-        // Fade only this background layer at its edges, leaving the model crisp.
-        if (scene.presentation && !miniature) {
-          const fade = Math.min(100, height * .22);
-          silhouette.save();
-          silhouette.globalCompositeOperation = 'destination-in';
-          const gradient = silhouette.createLinearGradient(0, 0, 0, height);
-          gradient.addColorStop(0, 'transparent');
-          gradient.addColorStop(fade / height, 'white');
-          gradient.addColorStop(1 - fade / height, 'white');
-          gradient.addColorStop(1, 'transparent');
-          silhouette.fillStyle = gradient;
-          silhouette.fillRect(0, 0, width, height);
-          silhouette.restore();
-        }
+
       }
       layer.drawImage(cache.silhouette, 0, 0, width, height);
     }
@@ -605,6 +595,34 @@ function drawReferenceLayers(canvas, ctx, space, camera, scene, transform, dpi, 
     cache.cutDepth = cutDepth;
     cache.rimEmphasis = rimEmphasis;
     cache.fill = fill;
+  }
+  if (scene.storySilhouette) {
+    const target = scene.storySilhouette;
+    const targetDpi = Math.min(window.devicePixelRatio || 1, 2);
+    const width = target.clientWidth, height = target.clientHeight;
+    const bw = Math.round(width * targetDpi), bh = Math.round(height * targetDpi);
+    if (target.width !== bw) target.width = bw;
+    if (target.height !== bh) target.height = bh;
+    const background = target.getContext('2d');
+    background.setTransform(targetDpi, 0, 0, targetDpi, 0, 0);
+    background.clearRect(0, 0, width, height);
+    if (showSilhouette && width && height) {
+      const sourceRect = canvas.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const dx = sourceRect.left - targetRect.left, dy = sourceRect.top - targetRect.top;
+      const project = point => {
+        const projected = transform.project(point);
+        return [projected[0] + dx, projected[1] + dy, projected[2]];
+      };
+      const channels = scene.presentation?.cubeConstruction?.channels;
+      const mesh = gamutMesh(space);
+      const triangles = channels ? mesh.map(face => face.map(point => growRgbPoint(point, channels))) : mesh;
+      cache.storyMask ??= document.createElement('canvas');
+      background.save();
+      background.globalAlpha = ctx.globalAlpha;
+      drawSilhouette(background, cache.storyMask, null, triangles, project, width, height, targetDpi, camera.zoom, 1 - amount, cutDepth, space === spaces.rgb || space === spaces.hsl);
+      background.restore();
+    }
   }
   ctx.drawImage(cache.image, 0, 0, canvas.clientWidth, canvas.clientHeight);
   return cache.gridAnimating;
@@ -874,6 +892,7 @@ function drawRgbConstruction(ctx, project, axes, { channels, opacity }) {
 
 export function drawPlot(canvas, space, camera, scene, miniature = false, transitionAmount = null) {
   const amount = transitionAmount ?? (miniature ? 1 : 0);
+  if (scene.storySilhouette) scene.storySilhouette.getContext('2d').clearRect(0, 0, scene.storySilhouette.width, scene.storySilhouette.height);
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
   if (!w || !h) return null;
