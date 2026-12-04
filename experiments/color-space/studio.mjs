@@ -26,6 +26,7 @@ import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
 const byId = (id) => document.getElementById(id);
 const canvas = byId('plot');
+const desktopPlotLabel = canvas.getAttribute('aria-label');
 const dragHint = byId('drag-hint');
 const restingHint = dragHint.textContent;
 const orbitHint = byId('orbit-hint');
@@ -398,7 +399,7 @@ function describeSelection() {
 function selectPoint(i, focusEditor = false) {
   editor.close();
   state.selected = i;
-  if (i !== null && isEndpoint(i)) {
+  if (!mobileLayout.matches && i !== null && isEndpoint(i)) {
     const first = i === 0;
     editor.open(first ? swatches[0] : swatches.at(-1), state.key, state.controls[i], first, focusEditor);
   }
@@ -443,7 +444,15 @@ function updatePalette() {
     swatch.style.setProperty('--text', contrast(paletteSamples[i].rgb));
     swatch.querySelector('.value').textContent = color;
     if (swatch.tagName === 'BUTTON') {
-      const label = i === 0 ? 'Edit start color' : 'Edit end color';
+      const label = (mobileLayout.matches ? 'Select ' : 'Edit ') + (i === 0 ? 'start color' : 'end color');
+      swatch.setAttribute('aria-controls', mobileLayout.matches ? 'plot' : 'endpoint-editor');
+      if (mobileLayout.matches) {
+        swatch.removeAttribute('aria-haspopup');
+        swatch.removeAttribute('aria-expanded');
+      } else {
+        swatch.setAttribute('aria-haspopup', 'dialog');
+        if (!swatch.hasAttribute('aria-expanded')) swatch.setAttribute('aria-expanded', 'false');
+      }
       swatch.setAttribute('aria-label', label + ', ' + color);
       swatch.title = label;
     }
@@ -962,6 +971,9 @@ if (!guided) {
   }
 }
 function labelSpaceControls() {
+  canvas.setAttribute('aria-label', mobileLayout.matches
+    ? '3D color editor. Drag an endpoint to edit. Drag the background to orbit. Pinch to zoom. Select the first or last palette swatch to highlight its endpoint.'
+    : desktopPlotLabel);
   byId('linked').setAttribute('aria-label', mobileLayout.matches ? 'Viewing and drawing space' : 'Switch editing space');
   for (const [key, { button }] of miniatures) {
     const label = (mobileLayout.matches ? 'View and draw in ' : 'Edit in ') + spaces[key].label;
@@ -971,10 +983,12 @@ function labelSpaceControls() {
 }
 labelSpaceControls();
 mobileLayout.addEventListener('change', () => {
+  editor.close();
   pinch = null;
   mobileMagnification = 1;
   clearSpaceTransition();
   labelSpaceControls();
+  updatePalette();
   if (mobileLayout.matches && state.key !== state.drawIn) switchSpace(state.drawIn);
   schedule();
 });

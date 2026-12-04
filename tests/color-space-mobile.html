@@ -4,6 +4,8 @@
 <pre id="results">Running…</pre>
 <iframe width="390" height="844" title="Color Coordinates"></iframe>
 <script type="module">
+import { cameraTransform } from '../experiments/color-space/camera.mjs';
+import { spaces, fromHex, positionOf } from '../experiments/color-space/model.mjs';
 const frame = document.querySelector('iframe');
 const result = document.querySelector('#results');
 const assert = (value, message) => { if (!value) throw Error(message); };
@@ -62,6 +64,26 @@ try {
     .map(el => el.textContent).join('/');
   const pair = endpoints();
   const canvas = doc.querySelector('#plot');
+  const editor = doc.querySelector('#endpoint-editor');
+  const firstSwatch = doc.querySelector('#swatches button');
+  firstSwatch.click();
+  assert(editor.hidden && doc.querySelector('#selection-description').textContent, 'Mobile swatch must select without opening the editor');
+  assert(!firstSwatch.hasAttribute('aria-haspopup') && firstSwatch.getAttribute('aria-controls') === 'plot', 'Mobile swatch describes a missing dialog');
+  const view = cameraTransform({ yaw: -.62, pitch: .34, zoom: .6375 }, canvas.clientWidth / 2, canvas.clientHeight / 2 - 24,
+    Math.min(canvas.clientWidth / 3.65, canvas.clientHeight / 3.35));
+  const [px, py] = view.project(positionOf(spaces.rgb, fromHex('#5241C8')));
+  const rect = canvas.getBoundingClientRect();
+  canvas.setPointerCapture = () => {};
+  canvas.hasPointerCapture = () => false;
+  for (const type of ['pointerdown', 'pointerup']) {
+    canvas.dispatchEvent(new frame.contentWindow.PointerEvent(type, {
+      pointerId: 1, pointerType: 'touch', button: 0, clientX: rect.left + px, clientY: rect.top + py,
+    }));
+  }
+  assert(editor.hidden && doc.querySelector('#selection-description').textContent, 'Mobile canvas endpoint must select without opening the editor');
+  canvas.dispatchEvent(new frame.contentWindow.PointerEvent('pointerdown', {pointerId: 2, pointerType: 'touch', button: 0, clientX: rect.left + 5, clientY: rect.top + 5}));
+  canvas.dispatchEvent(new frame.contentWindow.PointerEvent('pointerup', {pointerId: 2, pointerType: 'touch', button: 0, clientX: rect.left + 5, clientY: rect.top + 5}));
+  await settle();
   function touch(type, distance) {
     const event = new frame.contentWindow.Event(type);
     const targetTouches = distance ? [0, 1].map(i => ({
@@ -96,6 +118,8 @@ try {
   frame.width = 900;
   await settle();
   buttons[0].click();
+  doc.querySelector('#swatches button').click();
+  assert(!editor.hidden && doc.querySelector('#swatches button').getAttribute('aria-haspopup') === 'dialog', 'Desktop endpoint editor did not return after resizing');
   assert(doc.querySelector('[name="drawing-space"]:checked').value === 'lab', 'Desktop view changed the drawing basis');
   frame.width = 390;
   await settle();

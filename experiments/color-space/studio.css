@@ -1681,3 +1681,7 @@ html[data-guided] .creator-credit, html[data-opening] .creator-credit { display:
   html:not([data-guided]) .linked { top: 126px; }
   html:not([data-guided]) #notifications { top: 186px; }
 }
+
+@media (max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-height: 540px) {
+  #endpoint-editor { display: none !important; }
+}
