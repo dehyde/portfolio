@@ -22,7 +22,7 @@
         document.title = 'Color Coordinates Story';
       }
     </script>
-    <link rel="stylesheet" href="story.css?v=swipe-flick-ease">
+    <link rel="stylesheet" href="story.css?v=finish-hold-hint">
     <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
     <link rel="stylesheet" href="studio.css?v=silhouette-room" />
   </head>
@@ -283,11 +283,11 @@
         <section id="studio"><div class="essay-frame"><div>
           <h2>Let’s start with the cube.</h2>
           <p>Try dragging an endpoint along one RGB rail. Only that channel changes. Then look at the same palette in Lab, short for CIELAB. Its axes describe lightness, green to red, and blue to yellow.</p>
-          <button id="finish-story" type="button">Let’s play <span aria-hidden="true">→</span></button>
+          <div class="finish-action"><button id="finish-story" type="button">Let’s play <span aria-hidden="true">→</span></button><span class="finish-hint" aria-hidden="true">Hold</span></div>
         </div></div></section>
       </div>
     </aside>
     <canvas id="story-cursor" hidden aria-hidden="true"></canvas>
-    <script type="module" src="studio.mjs?v=scaled-story-blur"></script>
+    <script type="module" src="studio.mjs?v=larger-cube"></script>
   </body>
 </html>

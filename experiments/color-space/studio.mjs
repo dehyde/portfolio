@@ -48,7 +48,7 @@ const defaultCamera = { ...homeCamera(), zoom: 0.85 };
 const camera = { ...defaultCamera };
 let mobileMagnification = 1;
 let pinch = null;
-const spaceZoom = { rgb: 0.75, hsl: 0.75, lab: 1.15 };
+const spaceZoom = { rgb: 0.82, hsl: 0.75, lab: 1.15 };
 const state = {
   key: 'rgb',
   drawIn: 'rgb',
@@ -240,7 +240,7 @@ function paint(timestamp = performance.now()) {
     path: curveSamples,
     samples: paletteSamples,
   };
-  const mobileCubeScale = mobileLayout.matches && state.key === 'rgb' ? 1.12 : 1;
+  const mobileCubeScale = mobileLayout.matches && state.key === 'rgb' ? 1.16 : 1;
   const viewCamera = { ...camera, zoom: camera.zoom * spaceZoom[state.key] * mobileMagnification * (presentation ? 1 : mobileCubeScale) };
   if (presentation) {
     Object.assign(viewCamera, presentation.camera);
@@ -1281,7 +1281,7 @@ function openStoryEntrance() {
     function advance(now) {
       const progress = motion.matches ? 1 : clamp((now - start) / duration);
       const revealControls = reveal(progress, .35, .95);
-      drawPlot(canvas, spaces.rgb, { ...camera, zoom: camera.zoom * spaceZoom.rgb * (mobileLayout.matches ? 1.12 : 1) }, {
+      drawPlot(canvas, spaces.rgb, { ...camera, zoom: camera.zoom * spaceZoom.rgb * (mobileLayout.matches ? 1.16 : 1) }, {
         ...state, drawingSpace: spaces[state.drawIn], path: curveSamples, samples: paletteSamples,
         showBoundary: progress < 1, boundaryWidth: lerp(2.1, .85, progress),
         cloudMode: state.cloudMode,

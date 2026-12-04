@@ -73,6 +73,12 @@ frame.addEventListener('load', async () => {
     touch('pointerdown', 260);
     touch('pointermove', 256);
     assert(holding(), 'A short upward touch pull should start the fill');
+    if (win.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+      await wait(200);
+      const hint = doc.querySelector('.finish-hint');
+      assert(win.getComputedStyle(hint).opacity === '1' && hint.textContent.trim() === 'Hold',
+        'Touch hold should show the hold hint while filling');
+    }
     touch('pointerup', 256);
     assert(!holding(), 'Releasing the short pull should cancel the fill');
     const swatches = doc.querySelector('#swatches');

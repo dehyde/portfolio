@@ -409,12 +409,13 @@ html[data-guided] .palette:not([inert]) { z-index: 6; }
 html[data-guided] .palette .palette-controls { pointer-events: none; }
 html[data-opening] .palette { pointer-events: none; }
 
+.finish-action { position: relative; width: max-content; margin: 26px 0 0 auto; }
 #finish-story {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: block;
-  margin: 26px 0 0 auto;
+  margin: 0;
   padding: 11px 17px;
   border: 1px solid #686661;
   border-radius: 7px;
@@ -539,3 +540,15 @@ html[data-story-exit] .palette-controls { translate: 0 calc(-6px * (1 - var(--to
     91%, 100% { transform: translate(4px, 3px) rotate(-34deg); }
   }
 }
+
+.finish-hint { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .finish-hint {
+    display: block; position: absolute; right: 0; top: calc(100% + 6px);
+    color: #c2bfbd; font: 500 12px/1.4 var(--body-font);
+    opacity: 0; transform: translateY(-3px); pointer-events: none;
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+  #finish-story[data-holding="pointer"] + .finish-hint { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) { .finish-hint { transition: none; } }
