@@ -68,7 +68,7 @@ async function check(width) {
   assert(last.paused, 'Scrolling back respects a manual pause');
   lastToggle.click();
   await until(() => !last.paused, 'A paused recording can resume');
-  const visit = study.querySelector('a[href="experiments/color-coordinates/"]');
+  const visit = study.querySelector('a[href="https://colorcoordinates.xyz/"]');
   assert(visit && (visit.compareDocumentPosition(clips[0]) & Node.DOCUMENT_POSITION_FOLLOWING),
     'The introduction links to the experiment before the first recording');
   study.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
