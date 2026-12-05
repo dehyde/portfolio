@@ -9,3 +9,7 @@ Workplan uses a browser-side password prompt at the homepage entrance, as intend
 The bookshelf bundles Matter.js 0.20.0 (MIT); its license is in vendor/matter.LICENSE.
 
 If you use or build on this, I would love to hear about it, and a credit would be appreciated. Please let me know.
+
+Copyright (c) 2026 Tom Bar-Gal
+
+Licensed under the Apache License 2.0.
