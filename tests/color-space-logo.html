@@ -8,9 +8,7 @@ const frame = document.querySelector('iframe');
 frame.addEventListener('load', async () => {
   const doc=frame.contentDocument, win=frame.contentWindow;
   try {
-    const brand = doc.querySelector('.brand');
-    if (brand.textContent.trim() !== 'color coordinates.xyz' || brand.getAttribute('aria-label') !== 'Color Coordinates')
-      throw Error('Unexpected project name');
+    if (doc.querySelector('.brand').textContent.trim() !== 'Color Coordinates') throw Error('Unexpected project name');
     if (doc.querySelector('.creator-credit')) throw Error('Duplicate creator footer');
     const credit = doc.querySelector('.about-menu .about-credit');
     const author = credit.querySelector('a');
