@@ -1,6 +1,6 @@
 // Scroll supplies temporary presentation values to the studio's existing renderer.
 import { channelGuides, channelTrack, clamp, editableColor, fromHex, hex, isEditablePosition, lerp, positionOf, spaces, trackValueAt } from './model.mjs?v=no-hue-badge';
-import { guideAt } from './plot.mjs?v=axis-handoff';
+import { guideAt } from './plot.mjs?v=touch-rails';
 import { homeCamera, moveProjectedPoint, setEndpointSlice } from './camera.mjs?v=curve-routes';
 import { createStoryCursor } from './story-cursor.mjs?v=continuous-cursor';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
@@ -474,11 +474,13 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       : !showPair ? 'L ' + Math.round(coords[2]) + '%' : '';
     const volumeInteractive = depth > 0.65;
     const onWheel = touchStory && chapter.id === 'hue' && ring === 1;
+    let markerCoords = coords;
     if (singleColor && showPair < 1 && (onDisk || onWheel)) {
       const chosen = [...singleColor];
       if (!manual && chapter.id === 'saturation') chosen[1] *= 1 - inward;
       if (!volumeInteractive) chosen[2] = 50;
       else if (!manual && chapter.id === 'lightness') chosen[2] = clamp(chosen[2] + rise * 28, 0, 100);
+      markerCoords = chosen;
       const rgb = spaces.hsl.color(chosen);
       const blend = selected === 0 ? 0 : showPair;
       rgb.forEach((value, i) => { marker[i] = lerp(value, pair[0][i], blend); });
@@ -535,7 +537,12 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     const guideAxis = demo?.axis ?? stillAxis;
     const guiding = touchingPoint || ((demo?.axis === 1 || demo?.axis === 2) && !cursor.hasMouse() && !cursor.awaitingReentry());
     // Gray loses its hue on conversion to RGB. Keep the demonstrated radius at the center.
-    const guideCoords = guideAxis === 1 ? [singleColor?.[0] ?? coords[0], ...spaces.hsl.coords(marker).slice(1)] : undefined;
+    // Keep the original HSL coordinates at gray, black and white, where
+    // converting the visible RGB color back to HSL loses information.
+    const touchAxis = touchStory ? move?.axis ?? null : null;
+    let guideCoords;
+    if (touchAxis !== null) guideCoords = [markerCoords[0] % 360, ...markerCoords.slice(1)];
+    else if (guideAxis === 1) guideCoords = [singleColor?.[0] ?? coords[0], ...spaces.hsl.coords(marker).slice(1)];
     const simulatedPress = guiding && demo.pressed
       ? { hit: { i: demo.index }, axis: guideAxis == null ? null : { index: guideAxis } }
       : null;
@@ -553,7 +560,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       marker, markerOpacity: modelReveal, markerScale: named.scale, markerFocus: named.focus * (1 - ring),
       discreteColor: naming || numbering, showingColorName: naming, labelReveal: named.labelReveal,
       outgoingLabel: labelRoll < 1 ? named.name : null, labelRoll,
-      readout: guideAxis != null || chapter.id === 'hue' || (selected === null && !pointDrag?.axis) ? readout : '',
+      readout: touchAxis !== null || guideAxis != null || chapter.id === 'hue' || (selected === null && !pointDrag?.axis) ? readout : '',
       pair: showPair * modelReveal, path: path * curveReveal, handles: handles * curveReveal, controls: activeControls, freeHandles: activeFreeHandles,
       thirdCandidate: thirdPresence > 0 ? { phase: beat, opacity: thirdPresence } : null,
       cubeConstruction, volume: depth, referenceOpacity: modelReveal * grid * lerp(1, .35, questionFocus),
@@ -562,7 +569,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       labelOpacity: axisReveal * depth * (1 - questionFocus),
       interactive: onWheel || (onDisk && grid > 0 && (touchStory ? !questionFocus && modelReveal === 1 : rgbChapter || modelReveal === 1)), volumeInteractive, editEndpoint, demo,
       selected: guideAxis != null ? 0 : selected,
-      guideAxis, guideCoords,
+      guideAxis, guideCoords, touchAxis,
       hoverAxis: (guiding || stillAxis !== null) && guideAxis != null ? guideAxis : hoverAxis,
       hoverHandle: hoverHandle ?? (touchingPoint && demo.hovering && guideAxis == null ? demo.index : null),
       pointDrag, pairFrame, thirdFrame, storyHeight, showPair, questionFocus,
@@ -630,6 +637,9 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
 
   function targetAt(x, y, touch, guides = drawing.guides) {
     const hit = handleAt(x, y, touch ? 22 : 13);
+    if (touch && view.touchAxis != null) {
+      return { hit, axis: null };
+    }
     const axis = guideAt(x, y, touch, guides, touch && snaps() ? 22 : undefined);
     const useAxis = axis && (!hit || Math.hypot(x - axis.x, y - axis.y) < Math.hypot(x - hit.x, y - hit.y));
     return useAxis ? { axis, hit: null } : { axis: null, hit };
@@ -684,16 +694,18 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   interaction.addEventListener('pointerdown', event => {
     if (event.button !== 0 || dragging || !drawing || !view.interactive) return;
     const [x, y] = locate(event);
-    const { hit, axis } = targetAt(x, y, event.pointerType === 'touch');
-    if (event.pointerType === 'touch' && mobileLayout.matches && !hit && !axis) return;
+    const touch = event.pointerType === 'touch';
+    const { hit, axis: guide } = targetAt(x, y, touch);
+    if (touch && mobileLayout.matches && !hit && !guide) return;
+    const axis = touch && hit && view.touchAxis != null ? { index: view.touchAxis } : guide;
     takeControl();
-    const handle = axis ? drawing.handles.find(item => item.i === view.selected)
+    const handle = guide ? drawing.handles.find(item => item.i === view.selected)
       : hit ?? (!view.volumeInteractive ? drawing.handles.find(item => item.i === 0) : null);
     interaction.setPointerCapture(event.pointerId);
     interaction.dataset.pointerFocus = '';
     interaction.focus({ preventScroll: true });
     dragging = {
-      pointer: event.pointerId,
+      pointer: event.pointerId, touch,
       hit: hit || axis || !handle ? handle : { ...handle, x, y },
       last: [x, y], origin: [x, y], moved: false,
       transform: drawing.transform, depth: handle?.z, projectBoundary: drawing.projectBoundary,
@@ -718,7 +730,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     }
     updateSlice(event.shiftKey);
     hoverHandle = hoverAxis = null;
-    interaction.style.setProperty('--plot-cursor', plotCursor(handle, axis, 'grabbing'));
+    if (!touch) interaction.style.setProperty('--plot-cursor', plotCursor(handle, guide, 'grabbing'));
     redraw();
   }, options);
   interaction.addEventListener('pointermove', event => {
@@ -783,7 +795,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
       if (!dragging && name !== 'pointerleave') return;
       if (dragging && event.pointerId !== dragging.pointer) return;
       if (name === 'pointercancel' || name === 'lostpointercapture') return cancelDrag();
-      if (name === 'pointerup' && dragging && !dragging.hit && !dragging.moved) selected = null;
+      if (name === 'pointerup' && dragging && (view.touchAxis != null || (!dragging.hit && !dragging.moved))) selected = null;
       dragging = null;
       hoverHandle = hoverAxis = null;
       const background = view.volumeInteractive ? 'grab' : 'crosshair';
@@ -922,6 +934,24 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     if (rect.bottom <= 0 || rect.top >= scroll.clientHeight) scroll.scrollTop = chapter.offsetTop;
   }, options);
   const reminder = document.querySelector('#story-scroll-reminder');
+  function placeReminder() {
+    const copy = chapters[previousChapter]?.querySelector('.essay-frame > div');
+    if (!snaps() || !copy) {
+      reminder.removeAttribute('data-placement');
+      reminder.removeAttribute('data-compact');
+      return;
+    }
+    const caption = copy.getBoundingClientRect();
+    const landscape = innerWidth > innerHeight && innerHeight <= 540;
+    const below = view?.showPair && !landscape ? palette.querySelector('#swatches') : skip;
+    const bottom = below.getBoundingClientRect().top;
+    const gap = bottom - caption.bottom;
+    // On very short screens keep the hand clear of the text and swatches.
+    reminder.dataset.placement = gap >= 32 ? 'gap' : 'footer';
+    reminder.toggleAttribute('data-compact', gap >= 32 && gap < 46);
+    reminder.style.setProperty('--cue-x', (landscape ? caption.left + caption.width / 2 : innerWidth / 2) + 'px');
+    reminder.style.setProperty('--cue-y', (caption.bottom + bottom) / 2 + 'px');
+  }
   let idleTimer;
   function clearReminder() {
     clearTimeout(idleTimer);
@@ -933,7 +963,10 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     idleTimer = setTimeout(() => {
       if (!dragging && holdSource === undefined && !panel.hidden && !panel.inert &&
           !root.hasAttribute('data-entry-scroll') && !root.hasAttribute('data-welcome') &&
-          scroll.scrollTop < scroll.scrollHeight - scroll.clientHeight - 1) reminder.dataset.visible = '';
+          scroll.scrollTop < scroll.scrollHeight - scroll.clientHeight - 1) {
+        placeReminder();
+        reminder.dataset.visible = '';
+      }
     }, 5000);
   }
   for (const type of ['pointermove', 'pointerdown', 'pointerup', 'pointercancel', 'keydown', 'focus']) {
@@ -956,7 +989,10 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
   armReminder();
   scroll.addEventListener('scroll', schedule, { ...options, passive: true });
   bindChapterSwipes(scroll, () => snaps() && !dragging && !panel.inert, motion, events.signal);
-  const textResize = new ResizeObserver(sizeTextFrames);
+  const textResize = new ResizeObserver(() => {
+    sizeTextFrames();
+    if (reminder.hasAttribute('data-visible')) placeReminder();
+  });
   for (const chapter of chapters) textResize.observe(chapter.firstElementChild);
   events.signal.addEventListener('abort', () => textResize.disconnect(), { once: true });
   window.addEventListener('resize', sizeTextFrames, options);
@@ -1105,7 +1141,7 @@ export function startEssay(controls, present, finish, chapterHash, selectPoint) 
     if (!snaps() && !interaction.childElementCount) return;
     const spots = snaps() ? [
       ...layout.handles.filter(h => handleAt(h.x, h.y, 1) === h),
-      ...(layout.guides ?? []),
+      ...(view.touchAxis == null ? layout.guides ?? [] : []),
     ] : [];
     while (interaction.childElementCount > spots.length) interaction.lastElementChild.remove();
     spots.forEach(({ x, y }, i) => {

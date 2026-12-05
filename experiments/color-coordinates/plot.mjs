@@ -32,6 +32,11 @@ function disc(ctx, x, y, radius, fill) {
   ctx.fill();
 }
 
+const endpointRadius = 8.5;
+export function endpointGrowth(touch) {
+  return touch ? 37 - endpointRadius : 16;
+}
+
 function colorPoint(ctx, x, y, radius, rgb) {
   disc(ctx, x, y, radius, '#252525');
   disc(ctx, x, y, Math.max(0, radius - 1.3), '#ffffff');
@@ -978,13 +983,16 @@ export function drawPlot(canvas, space, camera, scene, miniature = false, transi
       ? (sample) => project(sample.position)
       : (sample) => toScreen(sample.rgb);
   const curve = scene.path.map(projectSample);
-  const stops = scene.controls.map((rgb, i) => project(controlPosition(space, rgb, scene.freeHandles?.[i])));
+  const stops = scene.controls.map((rgb, i) => {
+    // White and black still have a position on the mobile lightness rail.
+    if (i === 0 && view?.touchAxis != null && view.guideCoords) return project(space.position(view.guideCoords));
+    return project(controlPosition(space, rgb, scene.freeHandles?.[i]));
+  });
   const stopOpacity = i => (i === 0 ? view?.markerOpacity : i === stops.length - 1 ? view?.pair : view?.handles) ?? 1;
-  const endpointRadius = 8.5;
-  const maxEndpointGrowth = 16;
-  const heldGrowth = (index) => maxEndpointGrowth * Math.max(
-    index === scene.endpointIndex ? scene.endpointEmphasis : 0,
-    index === 0 ? view?.markerFocus ?? 0 : 0,
+  const maxEndpointGrowth = endpointGrowth(false);
+  const heldGrowth = (index) => Math.max(
+    index === scene.endpointIndex ? scene.endpointGrowth : 0,
+    index === 0 ? maxEndpointGrowth * (view?.markerFocus ?? 0) : 0,
   );
   const samples = scene.samples.map(projectSample);
   let thirdCandidate;

@@ -340,14 +340,16 @@ try {
       frame.height = height;
       doc = await open('?view=story#rgb-pair');
       const button = doc.querySelector('#skip-essay');
-      const cue = doc.querySelector('#story-scroll-reminder .swipe-copy').getBoundingClientRect();
-      const label = button.querySelector('.play-label').getBoundingClientRect();
-      assert(Math.abs((cue.top + cue.bottom - label.top - label.bottom) / 2) < 2 && cue.right < label.left,
-        'Mobile story cues should share a baseline without overlapping');
-      const swatchBottom = doc.querySelector('#swatches').getBoundingClientRect().bottom;
-      const handTop = doc.querySelector('#story-scroll-reminder .scroll-icon').getBoundingClientRect().top - 7;
-      assert(handTop - swatchBottom >= 27 && label.top - swatchBottom >= 27,
-        'The palette should clear both the raised hand and the playground label');
+      const reminder = doc.querySelector('#story-scroll-reminder');
+      await new Promise(resolve => setTimeout(resolve, 5300));
+      const cue = reminder.getBoundingClientRect();
+      const caption = doc.querySelector('#rgb-pair .essay-frame > div').getBoundingClientRect();
+      const swatches = doc.querySelector('#swatches').getBoundingClientRect();
+      assert(reminder.hasAttribute('data-visible'), 'Idle swipe reminder did not appear');
+      assert(Math.abs(cue.left + cue.width / 2 - width / 2) < 2 &&
+        Math.abs(cue.top + cue.height / 2 - (caption.bottom + swatches.top) / 2) < 2,
+        'Center the swipe cue between the caption and palette');
+      assert(cue.top > caption.bottom && cue.bottom < swatches.top, 'Swipe hint overlaps content');
       assert(button.getBoundingClientRect().bottom <= height, 'The playground shortcut should stay on screen');
       assert(button.getAttribute('aria-label') === 'Open the playground', 'Mobile shortcut should describe a tap');
       button.dispatchEvent(new frame.contentWindow.PointerEvent('pointerdown', {pointerId: 9, pointerType: 'touch', button: 0, bubbles: true}));

@@ -386,6 +386,14 @@ html[data-welcome] #welcome button { pointer-events: auto; }
   opacity: 0;
   pointer-events: none;
 }
+html[data-guided] #story-scroll-reminder[data-placement="gap"] {
+  left: var(--cue-x);
+  top: var(--cue-y);
+  bottom: auto;
+  translate: -50% -50%;
+  white-space: nowrap;
+}
+#story-scroll-reminder[data-compact] .scroll-icon { scale: .65; }
 #story-scroll-reminder[data-visible] { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   #story-scroll-reminder { transition: opacity 180ms ease-out; }
@@ -689,8 +697,7 @@ html[data-story-third] #swatches::after {
 }
 
 @media (hover: none) and (pointer: coarse) and (orientation: portrait) and (max-width: 760px) {
-  /* Keep both labels on one baseline. Reserve the full upward swipe above
-     that baseline, including on the shorter color-pair chapter. */
+  /* Keep a footer fallback for short chapters without room below the copy. */
   html[data-guided] {
     --footer-inset: clamp(2px, calc(4dvh - 21px), 16px);
     --story-footer: calc(var(--footer-inset) + env(safe-area-inset-bottom));
@@ -700,8 +707,7 @@ html[data-story-third] #swatches::after {
   }
   html[data-guided] #story-scroll-reminder { bottom: calc(var(--story-footer) + 14px); }
   html[data-guided]:not([data-story-exit]) .story-touch-controls .palette {
-    /* 14px baseline offset + 30px icon + 7px travel + 28px clearance. */
-    bottom: calc(var(--story-footer) + 79px);
+    bottom: calc(var(--story-footer) + clamp(55px, 10dvh, 79px));
   }
   /* Reclaim the invisible count row while the story only shows swatches. */
   html[data-guided]:not([data-story-exit]) .story-touch-controls .palette-controls { display: none; }

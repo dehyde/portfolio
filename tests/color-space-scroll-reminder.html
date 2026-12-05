@@ -31,7 +31,8 @@ frame.addEventListener('load', async () => {
     await wait(5200);
     check(false, 'The end of the story should show only the final action');
     doc.querySelector('#finish-story').click();
-    await wait(800);
+    const deadline = performance.now() + 3000;
+    while (!doc.querySelector('#essay').hidden && performance.now() < deadline) await wait(40);
     check(false, 'The cue should be cleared on entry to the playground');
     if (!doc.querySelector('#essay').hidden) throw Error('Expected to reach the playground');
     document.querySelector('#result').textContent = 'PASS · inactivity, persistent cue, scroll, final stop and playground';

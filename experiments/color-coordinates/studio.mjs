@@ -17,10 +17,10 @@ import {
   trackValueAt,
 } from './model.mjs?v=no-hue-badge';
 import { homeCamera, moveProjectedPoint, orbit, setEndpointSlice } from './camera.mjs?v=curve-routes';
-import { drawPlot, guideAt } from './plot.mjs?v=axis-handoff';
+import { drawPlot, endpointGrowth, guideAt } from './plot.mjs?v=touch-rails';
 
 import { heroCurvePoints, prefixControls } from './hero-curve.mjs?v=first-morph';
-import { mobileLayout, reachedChapter, reveal, startEssay } from './story.mjs?v=caption-scroll';
+import { mobileLayout, reachedChapter, reveal, startEssay } from './story.mjs?v=touch-rails';
 import { plotCursor, trackCursor } from './interaction-cursor.mjs';
 import { createEndpointEditor } from './endpoint-editor.mjs?v=notice-motion';
 
@@ -129,7 +129,7 @@ let axisStart = 0;
 let axisTarget = 0;
 let axisStarted = 0;
 let endpointIndex = null;
-let endpointEmphasis = 0;
+let currentGrowth = 0;
 let endpointStart = 0;
 let endpointTarget = 0;
 let endpointStarted = 0;
@@ -274,18 +274,18 @@ function paint(timestamp = performance.now()) {
   const heldEndpoint = pointDrag?.hit && isEndpoint(pointDrag.hit.i) ? pointDrag.hit.i : null;
   if (heldEndpoint !== null && heldEndpoint !== endpointIndex) {
     endpointIndex = heldEndpoint;
-    endpointEmphasis = 0;
+    currentGrowth = 0;
     endpointTarget = 0;
   }
-  const endpointWanted = heldEndpoint === null ? 0 : 1;
+  const endpointWanted = heldEndpoint === null ? 0 : endpointGrowth(mobileLayout.matches && pointDrag.touch);
   if (endpointWanted !== endpointTarget) {
-    endpointStart = endpointEmphasis;
+    endpointStart = currentGrowth;
     endpointTarget = endpointWanted;
     endpointStarted = timestamp;
   }
   const endpointProgress = duration ? clamp((timestamp - endpointStarted) / duration, 0, 1) : 1;
-  endpointEmphasis = endpointStart + (endpointTarget - endpointStart) * (1 - (1 - endpointProgress) ** 3);
-  if (heldEndpoint === null && endpointEmphasis === 0) endpointIndex = null;
+  currentGrowth = endpointStart + (endpointTarget - endpointStart) * (1 - (1 - endpointProgress) ** 3);
+  if (heldEndpoint === null && currentGrowth === 0) endpointIndex = null;
   const scene = {
     ...state,
     contourOpacity: mobileLayout.matches && !presentation ? .10 : undefined,
@@ -296,7 +296,7 @@ function paint(timestamp = performance.now()) {
     timestamp,
     reducedMotion: duration === 0,
     endpointIndex,
-    endpointEmphasis,
+    endpointGrowth: currentGrowth,
     hideChannelGuides: Boolean(pointDrag?.hit),
     heldTrack: pointDrag?.track,
     heldAxis: pointDrag?.axis?.index,
@@ -338,7 +338,7 @@ function paint(timestamp = performance.now()) {
         drawPlot(mini.canvas, spaces[key], { ...camera, zoom: 1 }, scene, true);
     }
   }
-  if (sweepingSlice || layout?.gridAnimating || gridEmphasis !== gridTarget || axisEmphasis !== axisTarget || endpointEmphasis !== endpointTarget) schedule();
+  if (sweepingSlice || layout?.gridAnimating || gridEmphasis !== gridTarget || axisEmphasis !== axisTarget || currentGrowth !== endpointTarget) schedule();
 }
 function schedule() {
   if (!frame) frame = requestAnimationFrame(paint);
@@ -872,6 +872,7 @@ canvas.onpointerdown = (event) => {
   canvas.setPointerCapture(event.pointerId);
   canvas.focus({ preventScroll: true });
   gesture = {
+    touch,
     id: event.pointerId,
     last: [x, y],
     origin: [x, y],
